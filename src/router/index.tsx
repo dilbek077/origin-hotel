@@ -1,9 +1,9 @@
 import { Suspense } from "react"
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import { AuthGuard, RoleGuard } from "./guards"
-import { RouteError, PageLoading } from "@/shared/ui"
-import { lazyWithRetry } from "@/shared/lib"
-import MainLayout from "@/layouts/MainLayout"
+import { PageLoading, RouteError } from "@/components/common/PageStatus"
+import { lazyWithRetry } from "@/lib/lazyWithRetry"
+import MainLayout from "@/components/layout/MainLayout"
 import LoginPage from "@/pages/authentication/LoginPage"
 import RegisterPage from "@/pages/authentication/RegisterPage"
 import LandingPage from "@/pages/LandingPage"
@@ -27,6 +27,14 @@ const AdminFinancePage    = lazyWithRetry(() => import("@/pages/Finance"))
 const AdminReportsPage    = lazyWithRetry(() => import("@/pages/Reports"))
 const AdminSettingsPage   = lazyWithRetry(() => import("@/pages/Settings"))
 const UserProfilePage     = lazyWithRetry(() => import("@/pages/Profile"))
+
+// Menejer — operatsion va moliyaviy bo‘limlar, tizim sozlamalarisiz
+const ManagerDashboardPage = lazyWithRetry(() => import("@/pages/Dashboard"))
+const ManagerRoomsPage     = lazyWithRetry(() => import("@/pages/Rooms"))
+const ManagerGuestsPage    = lazyWithRetry(() => import("@/pages/Guests"))
+const ManagerBookingsPage  = lazyWithRetry(() => import("@/pages/Bookings"))
+const ManagerFinancePage   = lazyWithRetry(() => import("@/pages/Finance"))
+const ManagerReportsPage   = lazyWithRetry(() => import("@/pages/Reports"))
 
 // Xodim sahifalari (Staff — cheklangan ruxsat)
 const StaffDashboardPage  = lazyWithRetry(() => import("@/pages/Dashboard"))
@@ -115,6 +123,50 @@ const router = createBrowserRouter([
               {
                 path: "/admin/sozlamalar/:tab",
                 element: withSuspense(AdminSettingsPage, "Sozlamalar yuklanmoqda..."),
+              },
+            ],
+          },
+        ],
+      },
+
+      // Menejer — moliya va hisobotlarga ruxsat, tizim sozlamalarisiz
+      {
+        element: <RoleGuard allowedRoles={["MANAGER"]} />,
+        children: [
+          {
+            element: <MainLayout />,
+            children: [
+              {
+                path: "/manager",
+                element: withSuspense(ManagerDashboardPage, "Dashboard yuklanmoqda..."),
+              },
+              {
+                path: "/manager/xonalar",
+                element: withSuspense(ManagerRoomsPage, "Xonalar yuklanmoqda..."),
+              },
+              {
+                path: "/manager/mehmonlar",
+                element: withSuspense(ManagerGuestsPage, "Mehmonlar yuklanmoqda..."),
+              },
+              {
+                path: "/manager/bronlar",
+                element: withSuspense(ManagerBookingsPage, "Bronlar yuklanmoqda..."),
+              },
+              {
+                path: "/manager/bronlar/kelish-ketish",
+                element: withSuspense(ManagerBookingsPage, "Kelish-ketish ro‘yxati yuklanmoqda..."),
+              },
+              {
+                path: "/manager/moliya",
+                element: withSuspense(ManagerFinancePage, "Moliya yuklanmoqda..."),
+              },
+              {
+                path: "/manager/hisobotlar",
+                element: withSuspense(ManagerReportsPage, "Hisobotlar yuklanmoqda..."),
+              },
+              {
+                path: "/manager/profil",
+                element: withSuspense(UserProfilePage, "Profil yuklanmoqda..."),
               },
             ],
           },

@@ -3,6 +3,7 @@ export interface ProfileSettings {
   phone: string;
   email: string;
   bio: string;
+  avatar?: string;
 }
 
 export const PROFILE_SETTINGS_CHANGED = 'origin-hotel-profile-settings-change';
@@ -33,6 +34,9 @@ export function readProfileSettings(): ProfileSettings {
       phone: typeof values.phone === 'string' ? values.phone : defaults.phone,
       email: typeof values.email === 'string' ? values.email : defaults.email,
       bio: typeof values.bio === 'string' ? values.bio : defaults.bio,
+      avatar: typeof values.avatar === 'string' && values.avatar.startsWith('data:image/')
+        ? values.avatar
+        : undefined,
     };
   } catch (error) {
     console.error('Foydalanuvchi profilini o‘qib bo‘lmadi:', error);

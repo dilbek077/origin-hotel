@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from "react";
+"use client";
+
+import React, { useEffect } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import Modal from "@/components/common/Modal";
 import type { Room, RoomStatus, RoomType } from "@/types/room";
 import { useTranslation } from "@/i18n";
@@ -11,6 +16,22 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useToast } from "@/hooks/useToast";
+
+const ROOM_TYPES: RoomType[] = ["Standart", "Deluxe", "Suite", "President"];
+const ROOM_STATUSES: RoomStatus[] = ["Bo'sh", "Band", "Tozalashda", "Ta'mirda"];
+
+const roomSchema = z.object({
+  number: z.string().min(1, "Xona raqami kiritilishi shart"),
+  type: z.enum(ROOM_TYPES),
+  pricePerNight: z.number().min(1000, "Narx 1000 so'mdan kam bo'lmasligi kerak"),
+  capacity: z.string().min(1, "Sig'im kiritilishi shart"),
+  status: z.enum(ROOM_STATUSES),
+  floor: z.number().min(1, "Qavat 1 dan kam bo'lmasligi kerak").max(20, "Qavat 20 dan ko'p bo'lmasligi kerak"),
+  imageUrl: z.string().url("Noto'g'ri rasm URL manzili").optional().or(z.literal("")),
+});
+
+type RoomFormData = z.infer<typeof roomSchema>;
 
 interface RoomModalProps {
   isOpen: boolean;
@@ -18,9 +39,6 @@ interface RoomModalProps {
   onSave: (roomData: Omit<Room, "id"> | Room) => { success: boolean; error?: string };
   initialData?: Room | null;
 }
-
-const ROOM_TYPES: RoomType[] = ["Standart", "Deluxe", "Suite", "President"];
-const ROOM_STATUSES: RoomStatus[] = ["Bo'sh", "Band", "Tozalashda", "Ta'mirda"];
 
 export default function RoomModal({
   isOpen,
@@ -30,35 +48,56 @@ export default function RoomModal({
 }: RoomModalProps) {
   const { t, translateStatus, translateRoomType } = useTranslation();
   const { isDark } = useTheme();
-  const [number, setNumber] = useState("");
-  const [type, setType] = useState<RoomType>("Standart");
-  const [pricePerNight, setPricePerNight] = useState<number>(350000);
-  const [capacity, setCapacity] = useState("2 kishilik");
-  const [status, setStatus] = useState<RoomStatus>("Bo'sh");
-  const [floor, setFloor] = useState<number>(1);
-  const [imageUrl, setImageUrl] = useState<string | undefined>();
-  const [error, setError] = useState<string | null>(null);
+  const { success: toastSuccess, error: toastError } = useToast();
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<RoomFormData>({
+    resolver: zodResolver(roomSchema),
+    defaultValues: {
+      number: "",
+      type: "Standart",
+      pricePerNight: 350000,
+      capacity: "2 kishilik",
+      status: "Bo'sh",
+      floor: 1,
+      imageUrl: "",
+    },
+  });
+
+  const [imagePreview, setImagePreview] = React.useState<string | null>(null);
 
   useEffect(() => {
     if (initialData) {
-      setNumber(initialData.number);
-      setType(initialData.type);
-      setPricePerNight(initialData.pricePerNight);
-      setCapacity(initialData.capacity);
-      setStatus(initialData.status);
-      setFloor(initialData.floor);
-      setImageUrl(initialData.imageUrl);
+      reset({
+        number: initialData.number,
+        type: initialData.type,
+        pricePerNight: initialData.pricePerNight,
+        capacity: initialData.capacity,
+        status: initialData.status,
+        floor: initialData.floor,
+        imageUrl: initialData.imageUrl || "",
+      });
+      if (initialData.imageUrl) {
+        setImagePreview(initialData.imageUrl);
+      }
     } else {
-      setNumber("");
-      setType("Standart");
-      setPricePerNight(350000);
-      setCapacity("2 kishilik");
-      setStatus("Bo'sh");
-      setFloor(1);
-      setImageUrl(undefined);
+      reset({
+        number: "",
+        type: "Standart",
+        pricePerNight: 350000,
+        capacity: "2 kishilik",
+        status: "Bo'sh",
+        floor: 1,
+        imageUrl: "",
+      });
+      setImagePreview(null);
     }
-    setError(null);
-  }, [initialData, isOpen]);
+  }, [initialData, isOpen, reset]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -66,24 +105,24 @@ export default function RoomModal({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Iltimos, rasm faylini tanlang.");
+      toastError("Xato", "Iltimos, rasm faylini tanlang.");
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      setError("Rasm hajmi 8 MB dan oshmasligi kerak.");
+      toastError("Xato", "Rasm hajmi 8 MB dan oshmasligi kerak.");
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => setError("Rasmni o‘qib bo‘lmadi. Boshqa faylni tanlang.");
+    reader.onerror = () => toastError("Xato", "Rasmni o'qib bo'lmadi. Boshqa faylni tanlang.");
     reader.onload = () => {
       if (typeof reader.result !== "string") {
-        setError("Rasmni o‘qib bo‘lmadi. Boshqa faylni tanlang.");
+        toastError("Xato", "Rasmni o'qib bo'lmadi. Boshqa faylni tanlang.");
         return;
       }
 
       const sourceImage = new Image();
-      sourceImage.onerror = () => setError("Rasmni ochib bo‘lmadi. Boshqa faylni tanlang.");
+      sourceImage.onerror = () => toastError("Xato", "Rasmni ochib bo'lmadi. Boshqa faylni tanlang.");
       sourceImage.onload = () => {
         try {
           const scale = Math.min(1, 900 / sourceImage.width, 600 / sourceImage.height);
@@ -92,7 +131,7 @@ export default function RoomModal({
           canvas.height = Math.max(1, Math.round(sourceImage.height * scale));
           const context = canvas.getContext("2d");
           if (!context) {
-            setError("Rasmni tayyorlab bo‘lmadi. Boshqa faylni tanlang.");
+            toastError("Xato", "Rasmni tayyorlab bo'lmadi. Boshqa faylni tanlang.");
             return;
           }
 
@@ -108,14 +147,14 @@ export default function RoomModal({
             canvas.height = Math.round(canvas.height * 0.8);
           }
           if (!compressedImage || compressedImage.length > 160_000) {
-            setError("Rasmni yetarlicha kichraytirib bo‘lmadi. Boshqa rasm tanlang.");
+            toastError("Xato", "Rasmni yetarlicha kichraytirib bo'lmadi. Boshqa rasm tanlang.");
             return;
           }
 
-          setImageUrl(compressedImage);
-          setError(null);
+          setImagePreview(compressedImage);
+          setValue("imageUrl", compressedImage);
         } catch {
-          setError("Rasmni tayyorlab bo‘lmadi. Boshqa faylni tanlang.");
+          toastError("Xato", "Rasmni tayyorlab bo'lmadi. Boshqa faylni tanlang.");
         }
       };
       sourceImage.src = reader.result;
@@ -123,215 +162,206 @@ export default function RoomModal({
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (!number.trim()) {
-      setError(t('rooms.number') + " !");
-      return;
-    }
-    if (pricePerNight <= 0) {
-      setError("Price > 0 !");
-      return;
-    }
-
+  const onSubmit = async (data: RoomFormData) => {
     const payload = initialData
       ? {
           ...initialData,
-          number: number.trim(),
-          type,
-          pricePerNight: Number(pricePerNight),
-          capacity: capacity.trim() || "1 kishilik",
-          status,
-          floor: Number(floor) || 1,
-          imageUrl,
+          number: data.number.trim(),
+          type: data.type,
+          pricePerNight: data.pricePerNight,
+          capacity: data.capacity.trim() || "1 kishilik",
+          status: data.status,
+          floor: data.floor,
+          imageUrl: data.imageUrl || undefined,
         }
       : {
-          number: number.trim(),
-          type,
-          pricePerNight: Number(pricePerNight),
-          capacity: capacity.trim() || "1 kishilik",
-          status,
-          floor: Number(floor) || 1,
-          imageUrl,
+          number: data.number.trim(),
+          type: data.type,
+          pricePerNight: data.pricePerNight,
+          capacity: data.capacity.trim() || "1 kishilik",
+          status: data.status,
+          floor: data.floor,
+          imageUrl: data.imageUrl || undefined,
         };
 
-    let res;
     try {
-      res = onSave(payload);
+      const res = onSave(payload);
+      if (!res.success) {
+        toastError("Xatolik", res.error || "Xatolik yuz berdi");
+      } else {
+        toastSuccess("Muvaffaqiyat", initialData ? "Xona yangilandi" : "Xona qo'shildi");
+        onClose();
+      }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Xonani saqlashda xatolik yuz berdi.");
-      return;
-    }
-    if (!res.success) {
-      setError(res.error || "Xatolik yuz berdi");
-    } else {
-      onClose();
+      toastError("Xatolik", saveError instanceof Error ? saveError.message : "Xonani saqlashda xatolik yuz berdi.");
     }
   };
 
   const labelClass = `mb-2 block text-[11px] font-medium uppercase tracking-[0.12em] ${isDark ? "text-slate-400" : "text-slate-500"}`;
-  const inputClass = `w-full h-11 rounded-xl border px-3.5 text-sm focus:outline-none ${isDark ? "border-slate-700 bg-[#0e1215] text-white placeholder:text-slate-500 focus:border-slate-500" : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-400"}`;
+  const inputClass = (hasError: boolean) => `w-full h-11 rounded-xl border px-3.5 text-sm focus:outline-none transition-colors ${
+    hasError
+      ? isDark
+        ? "border-red-500 bg-red-500/5 focus:border-red-500"
+        : "border-red-500 bg-red-50 focus:border-red-500"
+      : isDark
+      ? "border-slate-700 bg-[#0e1215] text-white placeholder:text-slate-500 focus:border-slate-500"
+      : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-400"
+  }`;
+  const errorClass = `mt-1.5 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
   const actionButtonClass = `rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${isDark ? "border-slate-700 bg-[#141b1f] text-slate-200 hover:bg-slate-800" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`;
 
   const form = (
-      <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className={`rounded-xl border px-3 py-2 text-xs font-medium ${isDark ? "border-red-500/30 bg-red-500/10 text-red-300" : "border-red-300 bg-red-50 text-red-700"}`}>
-              {error}
-            </div>
-          )}
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          <label className={labelClass}>{t('rooms.number')}</label>
+          <input
+            {...register("number")}
+            placeholder="101"
+            className={inputClass(!!errors.number)}
+          />
+          {errors.number && <p className={errorClass}>{errors.number.message}</p>}
+        </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className={labelClass}>{t('rooms.number')}</label>
-              <input
-                type="text"
-                required
-                value={number}
-                onChange={(e) => setNumber(e.target.value)}
-                placeholder="101"
-                className={inputClass}
-              />
-            </div>
+        <div>
+          <label className={labelClass}>{t('rooms.floor')}</label>
+          <input
+            {...register("floor", { valueAsNumber: true })}
+            type="number"
+            min={1}
+            max={20}
+            className={inputClass(!!errors.floor)}
+          />
+          {errors.floor && <p className={errorClass}>{errors.floor.message}</p>}
+        </div>
+      </div>
 
-            <div>
-              <label className={labelClass}>{t('rooms.floor')}</label>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={floor}
-                onChange={(e) => setFloor(Number(e.target.value))}
-                className={inputClass}
-              />
-            </div>
-          </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          <label className={labelClass}>{t('rooms.type')}</label>
+          <select
+            {...register("type")}
+            className={inputClass(!!errors.type)}
+          >
+            {ROOM_TYPES.map((tItem) => (
+              <option key={tItem} value={tItem} className={isDark ? "bg-[#111315] text-white" : "bg-white text-slate-900"}>
+                {translateRoomType(tItem)}
+              </option>
+            ))}
+          </select>
+          {errors.type && <p className={errorClass}>{errors.type.message}</p>}
+        </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className={labelClass}>{t('rooms.type')}</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as RoomType)}
-                className={inputClass}
-              >
-                {ROOM_TYPES.map((tItem) => (
-                  <option key={tItem} value={tItem} className={isDark ? "bg-[#111315] text-white" : "bg-white text-slate-900"}>
-                    {translateRoomType(tItem)}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div>
+          <label className={labelClass}>{t('common.status')}</label>
+          <select
+            {...register("status")}
+            className={inputClass(!!errors.status)}
+          >
+            {ROOM_STATUSES.map((s) => (
+              <option key={s} value={s} className={isDark ? "bg-[#111315] text-white" : "bg-white text-slate-900"}>
+                {translateStatus(s)}
+              </option>
+            ))}
+          </select>
+          {errors.status && <p className={errorClass}>{errors.status.message}</p>}
+        </div>
+      </div>
 
-            <div>
-              <label className={labelClass}>{t('common.status')}</label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as RoomStatus)}
-                className={inputClass}
-              >
-                {ROOM_STATUSES.map((s) => (
-                  <option key={s} value={s} className={isDark ? "bg-[#111315] text-white" : "bg-white text-slate-900"}>
-                    {translateStatus(s)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          <label className={labelClass}>{t('rooms.capacity')}</label>
+          <input
+            {...register("capacity")}
+            placeholder="2 kishilik"
+            className={inputClass(!!errors.capacity)}
+          />
+          {errors.capacity && <p className={errorClass}>{errors.capacity.message}</p>}
+        </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className={labelClass}>{t('rooms.capacity')}</label>
-              <input
-                type="text"
-                value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
-                placeholder="2 kishilik"
-                className={inputClass}
-              />
-            </div>
+        <div>
+          <label className={labelClass}>{t('rooms.price')}</label>
+          <input
+            {...register("pricePerNight", { valueAsNumber: true })}
+            type="number"
+            min={1000}
+            step={1}
+            className={inputClass(!!errors.pricePerNight)}
+          />
+          {errors.pricePerNight && <p className={errorClass}>{errors.pricePerNight.message}</p>}
+        </div>
+      </div>
 
-            <div>
-              <label className={labelClass}>{t('rooms.price')}</label>
-              <input
-                type="number"
-                min={1000}
-                step={1}
-                value={pricePerNight}
-                onChange={(e) => setPricePerNight(Number(e.target.value))}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelClass}>Xona rasmi</label>
-            {imageUrl ? (
-              <div className={`relative overflow-hidden rounded-xl border ${isDark ? "border-slate-700" : "border-slate-300"}`}>
-                <img src={imageUrl} alt="Xona rasmi" className="h-48 w-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setImageUrl(undefined)}
-                  className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/70 px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/90"
-                >
-                  <Trash2 size={14} />
-                  Rasmni olib tashlash
-                </button>
-              </div>
-            ) : (
-              <label className={`flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition ${isDark ? "border-slate-700 bg-[#0e1215] text-slate-400 hover:border-slate-500 hover:text-slate-200" : "border-slate-300 bg-slate-50 text-slate-500 hover:border-slate-400 hover:text-slate-700"}`}>
-                <ImagePlus size={22} />
-                <span>Rasm tanlash (8 MB gacha)</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="sr-only"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className={`flex justify-end gap-3 pt-3 border-t ${isDark ? "border-slate-800" : "border-slate-200"}`}>
-            <button type="button" onClick={onClose} className={actionButtonClass}>
-              {t('common.cancel')}
+      <div>
+        <label className={labelClass}>Xona rasmi</label>
+        {imagePreview ? (
+          <div className={`relative overflow-hidden rounded-xl border ${isDark ? "border-slate-700" : "border-slate-300"}`}>
+            <img src={imagePreview} alt="Xona rasmi" className="h-48 w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => {
+                setImagePreview(null);
+                setValue("imageUrl", "");
+              }}
+              className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/70 px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/90"
+            >
+              <Trash2 size={14} />
+              Rasmni olib tashlash
             </button>
-            <Button type="submit">
-              {t('common.save')}
-            </Button>
           </div>
-        </form>
+        ) : (
+          <label className={`flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition ${isDark ? "border-slate-700 bg-[#0e1215] text-slate-400 hover:border-slate-500 hover:text-slate-200" : "border-slate-300 bg-slate-50 text-slate-500 hover:border-slate-400 hover:text-slate-700"}`}>
+            <ImagePlus size={22} />
+            <span>Rasm tanlash (8 MB gacha)</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="sr-only"
+            />
+          </label>
+        )}
+        {errors.imageUrl && <p className={errorClass}>{errors.imageUrl.message}</p>}
+      </div>
+
+      <div className={`flex justify-end gap-3 pt-3 border-t ${isDark ? "border-slate-800" : "border-slate-200"}`}>
+        <button type="button" onClick={onClose} className={actionButtonClass} disabled={isSubmitting}>
+          {t('common.cancel')}
+        </button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Saqlanmoqda..." : t('common.save')}
+        </Button>
+      </div>
+    </form>
   );
 
   if (initialData) {
     return (
-        <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-          <SheetContent
-            side="right"
-            className={`h-full w-full overflow-y-auto border-l p-6 sm:max-w-[620px] ${isDark ? "border-slate-800 bg-[#090d10] text-white" : "border-slate-200 bg-white text-slate-900"}`}
-          >
-            <SheetHeader className="mb-2 p-0 pr-10">
-              <SheetTitle className={`text-xl ${isDark ? "text-white" : "text-slate-900"}`}>
-                {t('rooms.modalTitleEdit')}
-              </SheetTitle>
-            </SheetHeader>
-            {form}
-          </SheetContent>
-        </Sheet>
+      <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <SheetContent
+          side="right"
+          className={`h-full w-full overflow-y-auto border-l p-6 sm:max-w-[620px] ${isDark ? "border-slate-800 bg-[#090d10] text-white" : "border-slate-200 bg-white text-slate-900"}`}
+        >
+          <SheetHeader className="mb-2 p-0 pr-10">
+            <SheetTitle className={`text-xl ${isDark ? "text-white" : "text-slate-900"}`}>
+              {t('rooms.modalTitleEdit')}
+            </SheetTitle>
+          </SheetHeader>
+          {form}
+        </SheetContent>
+      </Sheet>
     );
   }
 
   return (
     <Modal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={t('rooms.modalTitleAdd')}
-        maxWidth="max-w-[620px]"
-        variant="dark"
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('rooms.modalTitleAdd')}
+      maxWidth="max-w-[620px]"
+      variant="dark"
     >
-        {form}
+      {form}
     </Modal>
   );
 }

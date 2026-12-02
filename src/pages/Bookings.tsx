@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 type FilterTab = "Barchasi" | BookingStatus;
 type ActionFilter = "Barchasi" | "Yashamoqda" | "Tasdiqlangan" | "Kutilmoqda";
@@ -47,6 +48,7 @@ export default function Bookings() {
   const { pathname } = useLocation();
   const { isDark } = useTheme();
   const { t, locale, translateStatus } = useTranslation();
+  const isStaff = localStorage.getItem("role") === "STAFF";
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -155,35 +157,12 @@ export default function Bookings() {
 
   const getStatusBadge = (status: BookingStatus) => {
     const text = translateStatus(status);
-    const statusStyles: Record<BookingStatus, { badge: string; dot: string }> = {
-      Yashamoqda: {
-        badge: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-        dot: "bg-sky-500",
-      },
-      Tasdiqlangan: {
-        badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-        dot: "bg-emerald-500",
-      },
-      Kutilmoqda: {
-        badge: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-        dot: "bg-amber-500",
-      },
-      Tugatilgan: {
-        badge: "border-muted-foreground/20 bg-muted text-muted-foreground",
-        dot: "bg-muted-foreground",
-      },
-      Bekor: {
-        badge: "border-destructive/30 bg-destructive/10 text-destructive",
-        dot: "bg-destructive",
-      },
-    };
-    const style = statusStyles[status];
 
     return (
-      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${style.badge}`}>
-        <span className={`size-1.5 rounded-full ${style.dot}`} />
+      <Badge variant="outline" className="gap-1.5 border-border bg-muted/50 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+        <span className="size-1.5 rounded-full bg-muted-foreground/70" />
         {text}
-      </span>
+      </Badge>
     );
   };
 
@@ -221,6 +200,7 @@ export default function Bookings() {
             type="button"
             onClick={handleOpenAdd}
             className="self-start sm:self-auto"
+            disabled={isStaff}
           >
             <Plus className="size-4" />
             {t('bookings.new')}
@@ -408,13 +388,13 @@ export default function Bookings() {
                                     onClick={() => updateBookingStatus(booking, "Bekor")}
                                     title={translateStatus("Bekor")}
                                     aria-label={`${booking.guest} — ${translateStatus("Bekor")}`}
-                                    className="size-8 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    className="size-8 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                                   >
                                     <X className="size-4" />
                                   </Button>
                                 </>
                               )}
-                              {booking.status === "Tasdiqlangan" && (
+                              {booking.status === "Tasdiqlangan" && !isStaff && (
                                 <Button
                                   type="button"
                                   onClick={() => handleCheckIn(booking.id)}
@@ -425,7 +405,7 @@ export default function Bookings() {
                                   {t('bookings.checkInAction')}
                                 </Button>
                               )}
-                              {booking.status === "Yashamoqda" && (
+                              {booking.status === "Yashamoqda" && !isStaff && (
                                 <Button
                                   type="button"
                                   onClick={() => handleCheckOut(booking.id)}
@@ -439,10 +419,10 @@ export default function Bookings() {
                               {(booking.status === "Tugatilgan" || booking.status === "Bekor") && (
                                 <Button
                                   type="button"
-                                  variant="destructive"
+                                  variant="outline"
                                   size="sm"
                                   onClick={() => handleDelete(booking.id)}
-                                  className="h-8"
+                                  className="h-8 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                                 >
                                   <Trash2 size={14} />
                                   {t('common.delete')}
@@ -491,7 +471,7 @@ export default function Bookings() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-xs">
             <thead>
-              <tr className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
                 <th className="px-3 py-3 text-left">{t('dashboard.guest')}</th>
                 <th className="px-2.5 py-3 text-left">{t('dashboard.room')}</th>
                 <th className="px-2.5 py-3 text-left">{t('bookings.checkIn')} — {t('bookings.checkOut')}</th>
@@ -531,8 +511,8 @@ export default function Bookings() {
                     <td className="whitespace-nowrap px-2.5 py-3 font-semibold text-foreground">
                       {booking.room}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-3 text-[11px] font-medium text-gray-500 dark:text-slate-400">
-                      {booking.checkIn} <span className="text-gray-400">→</span> {booking.checkOut}
+                    <td className="whitespace-nowrap px-2.5 py-3 text-[11px] font-medium text-muted-foreground">
+                      {booking.checkIn} <span className="text-muted-foreground/60">→</span> {booking.checkOut}
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-3">
                       <span className="font-bold text-foreground">
@@ -571,14 +551,14 @@ export default function Bookings() {
                             onClick={() => updateBookingStatus(booking, "Bekor")}
                             title={translateStatus("Bekor")}
                             aria-label={`${booking.guest} — ${translateStatus("Bekor")}`}
-                            className="size-8 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            className="size-8 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                           >
                             <X className="size-4" />
                           </Button>
                           </>
                         )}
 
-                        {booking.status === "Tasdiqlangan" && (
+                        {booking.status === "Tasdiqlangan" && !isStaff && (
                           <Button
                             type="button"
                             size="sm"
@@ -590,7 +570,7 @@ export default function Bookings() {
                           </Button>
                         )}
 
-                        {booking.status === "Yashamoqda" && (
+                        {booking.status === "Yashamoqda" && !isStaff && (
                           <Button
                             type="button"
                             size="sm"
@@ -605,10 +585,10 @@ export default function Bookings() {
                         {(booking.status === "Tugatilgan" || booking.status === "Bekor") && (
                           <Button
                             type="button"
-                            variant="destructive"
+                            variant="outline"
                             size="sm"
                             onClick={() => handleDelete(booking.id)}
-                            className="h-8 shrink-0 whitespace-nowrap"
+                            className="h-8 shrink-0 whitespace-nowrap border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                           >
                             <Trash2 size={14} />
                             {t('common.delete')}
@@ -653,15 +633,15 @@ export default function Bookings() {
           </span>
           <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-sky-500" />
+              <span className="size-2 rounded-full bg-muted-foreground/70" />
               {t('status.living')}: {countByStatus("Yashamoqda")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-emerald-500" />
+              <span className="size-2 rounded-full bg-muted-foreground/70" />
               {t('status.confirmed')}: {countByStatus("Tasdiqlangan")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-amber-500" />
+              <span className="size-2 rounded-full bg-muted-foreground/70" />
               {t('status.pending')}: {countByStatus("Kutilmoqda")}
             </span>
           </div>

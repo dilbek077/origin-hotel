@@ -1,6 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Check, ChevronDown, ChevronRight, Home, Sun, Moon, Globe, LogOut, UserRound, Menu } from 'lucide-react';
+import {
+  Bell,
+  BedDouble,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CreditCard,
+  Home,
+  LogIn,
+  Moon,
+  Sun,
+  Globe,
+  LogOut,
+  UserRound,
+  Menu,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation, LANGUAGES } from '@/i18n';
 import { useTheme } from '@/theme';
 import {
@@ -9,7 +26,7 @@ import {
   readHotelNotifications,
   type HotelNotification,
 } from '@/services/notificationSettings';
-import { PROFILE_SETTINGS_CHANGED } from '@/services/profileSettings';
+import { PROFILE_SETTINGS_CHANGED, readProfileSettings } from '@/services/profileSettings';
 
 const PAGE_TITLES: Record<string, string> = {
   '/admin': 'nav.dashboard',
@@ -23,12 +40,60 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/sozlamalar': 'nav.settings',
   '/admin/sozlamalar/profil': 'nav.profile',
   '/admin/sozlamalar/bildirishnomalar': 'nav.notifications',
+  '/manager': 'nav.dashboard',
+  '/manager/xonalar': 'nav.rooms',
+  '/manager/mehmonlar': 'nav.guests',
+  '/manager/bronlar': 'nav.bookings',
+  '/manager/bronlar/kelish-ketish': 'nav.checkInOut',
+  '/manager/moliya': 'nav.finance',
+  '/manager/hisobotlar': 'nav.reports',
+  '/manager/profil': 'nav.profile',
   '/staff': 'nav.dashboard',
   '/staff/profil': 'nav.profile',
   '/staff/xonalar': 'nav.rooms',
   '/staff/mehmonlar': 'nav.guests',
   '/staff/bronlar': 'nav.bookings',
   '/staff/bronlar/kelish-ketish': 'nav.checkInOut',
+};
+
+const NOTIFICATION_ICONS: Record<HotelNotification['kind'], LucideIcon> = {
+  newBooking: Bell,
+  bookingCancel: X,
+  checkInOut: LogIn,
+  roomStatus: BedDouble,
+  financeAlert: CreditCard,
+};
+
+const getNotificationColors = (item: HotelNotification) => {
+  if (item.kind === 'bookingCancel') {
+    return { icon: 'text-amber-400', dot: 'bg-rose-500' };
+  }
+  if (item.kind === 'newBooking') {
+    return { icon: 'text-amber-400', dot: 'bg-emerald-500' };
+  }
+  if (item.kind === 'financeAlert') {
+    return {
+      icon: 'text-amber-400',
+      dot: item.title.toLowerCase().includes('chiqim') ? 'bg-rose-500' : 'bg-emerald-500',
+    };
+  }
+  if (item.kind === 'roomStatus') {
+    return { icon: 'text-amber-400', dot: 'bg-amber-400' };
+  }
+  return { icon: 'text-sky-400', dot: 'bg-sky-500' };
+};
+
+const formatRelativeTime = (timestamp: string, locale: string) => {
+  const createdAt = new Date(timestamp).getTime();
+  if (!Number.isFinite(createdAt)) return '';
+
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - createdAt) / 1000));
+  const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+
+  if (elapsedSeconds < 60) return relativeTime.format(-elapsedSeconds, 'second');
+  if (elapsedSeconds < 3600) return relativeTime.format(-Math.floor(elapsedSeconds / 60), 'minute');
+  if (elapsedSeconds < 86400) return relativeTime.format(-Math.floor(elapsedSeconds / 3600), 'hour');
+  return relativeTime.format(-Math.floor(elapsedSeconds / 86400), 'day');
 };
 
 interface HeaderProps {
@@ -41,6 +106,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const { t, locale, setLocale } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
   const [username, setUsername] = useState(() => localStorage.getItem('username') ?? t('common.user'));
+  const [avatar, setAvatar] = useState(() => readProfileSettings().avatar);
   const firstLetter = username.charAt(0).toUpperCase();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -53,14 +119,20 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const notificationsTimer = useRef<number | null>(null);
   const [hotelNotifications, setHotelNotifications] = useState<HotelNotification[]>(readHotelNotifications);
-  const profilePath = (localStorage.getItem('role') ?? 'STAFF') === 'ADMIN'
+  const role = localStorage.getItem('role') ?? 'STAFF';
+  const profilePath = role === 'ADMIN'
     ? '/admin/profil'
-    : '/staff/profil';
+    : role === 'MANAGER'
+      ? '/manager/profil'
+      : '/staff/profil';
 
   useEffect(() => {
-    const refreshUsername = () => setUsername(localStorage.getItem('username') ?? t('common.user'));
-    window.addEventListener(PROFILE_SETTINGS_CHANGED, refreshUsername);
-    return () => window.removeEventListener(PROFILE_SETTINGS_CHANGED, refreshUsername);
+    const refreshProfile = () => {
+      setUsername(localStorage.getItem('username') ?? t('common.user'));
+      setAvatar(readProfileSettings().avatar);
+    };
+    window.addEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
+    return () => window.removeEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
   }, [t]);
 
   useEffect(() => {
@@ -167,7 +239,11 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         .sort((a, b) => b.length - a.length)[0] ?? ''
     ] ??
     'nav.home';
-  const dashboardPath = pathname.startsWith('/staff') ? '/staff' : '/admin';
+  const dashboardPath = pathname.startsWith('/staff')
+    ? '/staff'
+    : pathname.startsWith('/manager')
+      ? '/manager'
+      : '/admin';
   const isDashboard = pathname === dashboardPath;
   const breadcrumbLabels =
     dashboardPath === '/admin' && pathname.startsWith('/admin/sozlamalar/')
@@ -181,7 +257,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   };
 
   return (
-    <header className="relative z-50 flex h-16 shrink-0 items-center justify-between gap-2 px-3 bg-card border-b border-border transition-colors sm:px-6">
+    <header className="app-topbar sticky top-0 z-50 flex h-[68px] shrink-0 items-center justify-between gap-2 px-3 bg-card border-b border-border transition-colors sm:px-6">
       {/* Left: Breadcrumbs */}
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
@@ -364,25 +440,52 @@ export default function Header({ onOpenMenu }: HeaderProps) {
                 role="dialog"
                 aria-label={t('nav.notifications')}
                 data-state={notificationsClosing ? 'closing' : 'open'}
-                className="notification-menu w-[360px] max-w-[calc(100vw-32px)] rounded-xl border border-border bg-popover p-4 shadow-lg text-popover-foreground"
+                className={`notification-menu w-[360px] max-w-[calc(100vw-32px)] rounded-xl border p-4 shadow-2xl ${
+                  isDark
+                    ? 'border-zinc-800 bg-[#09090b] text-zinc-100'
+                    : 'border-border bg-popover text-popover-foreground'
+                }`}
               >
                 <div className="flex items-center gap-2">
-                  <Bell size={16} className="text-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">{t('nav.notifications')}</h2>
+                  <Bell size={16} className={isDark ? 'text-zinc-100' : 'text-foreground'} />
+                  <h2 className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-foreground'}`}>
+                    {t('nav.notifications')}
+                  </h2>
                 </div>
                 {hotelNotifications.length > 0 ? (
-                  <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto">
-                    {hotelNotifications.map((item) => (
-                      <li key={item.id} className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="text-xs font-semibold text-foreground">{item.title}</p>
-                          <time className="shrink-0 text-[10px] text-muted-foreground">
-                            {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </time>
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.message}</p>
-                      </li>
-                    ))}
+                  <ul className={`notification-list mt-3 max-h-80 space-y-2 overflow-y-auto pr-1 ${isDark ? '[color-scheme:dark]' : ''}`}>
+                    {hotelNotifications.map((item) => {
+                      const Icon = NOTIFICATION_ICONS[item.kind];
+                      const colors = getNotificationColors(item);
+                      return (
+                        <li
+                          key={item.id}
+                          className={`rounded-xl border px-3 py-2.5 ${
+                            isDark
+                              ? 'border-zinc-800/90 bg-[#121216]'
+                              : 'border-border bg-card'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <span className="relative mt-1 flex size-8 shrink-0 items-center justify-center">
+                              <span className={`absolute left-0 top-0 size-2 rounded-full ${colors.dot}`} />
+                              <Icon size={23} strokeWidth={2.5} className={colors.icon} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-foreground'}`}>
+                                {item.title}
+                              </p>
+                              <p className={`mt-0.5 text-xs leading-relaxed ${isDark ? 'text-zinc-300' : 'text-muted-foreground'}`}>
+                                {item.message}
+                              </p>
+                              <time className={`mt-1 block text-[11px] ${isDark ? 'text-zinc-500' : 'text-muted-foreground'}`}>
+                                {formatRelativeTime(item.createdAt, locale)}
+                              </time>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
@@ -395,7 +498,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         </div>
 
         {/* User profile */}
-        <div ref={profileMenuRef} className="relative border-l border-slate-200 pl-2 dark:border-slate-800">
+        <div ref={profileMenuRef} className="relative border-l border-border pl-2">
           <button
             type="button"
             onClick={() => setProfileMenuOpen((open) => !open)}
@@ -403,8 +506,12 @@ export default function Header({ onOpenMenu }: HeaderProps) {
             aria-expanded={profileMenuOpen}
             className="flex items-center gap-2.5 rounded-md text-left outline-none transition hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,#0284c7,#38bdf8)] text-sm font-semibold text-white shadow-sm">
-              {firstLetter}
+            <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-foreground text-sm font-semibold text-background">
+              {avatar ? (
+                <img src={avatar} alt="" className="size-full object-cover" />
+              ) : (
+                firstLetter
+              )}
             </div>
             <div className="hidden flex-col leading-tight sm:flex">
               <span className="text-xs font-semibold text-foreground">{username}</span>

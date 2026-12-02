@@ -6,6 +6,8 @@ import {
   DollarSign,
   Download,
   PlusCircle,
+  Minus,
+  TrendingDown,
   TrendingUp,
   UserPlus,
   Users,
@@ -40,6 +42,23 @@ import BookingModal from "@/components/bookings/BookingModal";
 import GuestModal from "@/components/guests/GuestModal";
 
 const formatCurrency = (amount: number) => `${amount.toLocaleString("uz-UZ")} so‘m`;
+
+function TrendIndicator({ value }: { value: number }) {
+  const TrendIcon = value > 0 ? TrendingUp : value < 0 ? TrendingDown : Minus;
+  const colorClass =
+    value > 0
+      ? "text-emerald-600 dark:text-emerald-400"
+      : value < 0
+        ? "text-rose-600 dark:text-rose-400"
+        : "text-muted-foreground";
+
+  return (
+    <span className={`inline-flex items-center font-semibold ${colorClass}`}>
+      <TrendIcon className="mr-0.5 h-3.5 w-3.5" />
+      {value > 0 ? "+" : ""}{value.toFixed(1)}%
+    </span>
+  );
+}
 
 const dateKey = (date: Date) => {
   const year = date.getFullYear();
@@ -86,13 +105,14 @@ export default function Dashboard() {
       .reduce((sum, transaction) => sum + transaction.amount, 0);
   }, [transactions]);
 
-  const dashboardPath = localStorage.getItem("role") === "STAFF" ? "/staff" : "/admin";
+  const role = localStorage.getItem("role");
+  const dashboardPath = role === "STAFF" ? "/staff" : role === "MANAGER" ? "/manager" : "/admin";
 
   const roomStatuses = [
     { label: "Band", count: occupiedRooms, color: "#2563eb", dot: "bg-blue-600" },
     { label: "Bo‘sh", count: vacantRooms, color: "#10b981", dot: "bg-emerald-500" },
     { label: "Tozalashda", count: cleaningRooms, color: "#f59e0b", dot: "bg-amber-500" },
-    { label: "Ta’mirda", count: maintenanceRooms, color: "#71717a", dot: "bg-zinc-400" },
+    { label: "Ta’mirda", count: maintenanceRooms, color: "#a1a1aa", dot: "bg-zinc-400" },
   ];
 
   const handleExportData = () => {
@@ -176,10 +196,7 @@ export default function Dashboard() {
                   {formatCurrency(totalIncome || 128450000)}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="flex items-center font-semibold text-emerald-400">
-                    <TrendingUp className="mr-0.5 h-3.5 w-3.5" />
-                    +20.1%
-                  </span>
+                  <TrendIndicator value={20.1} />
                   <span>o‘tgan oydan</span>
                 </div>
               </CardContent>
@@ -200,10 +217,7 @@ export default function Dashboard() {
                   {occupancyPercent}%
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="flex items-center font-semibold text-foreground">
-                    <TrendingUp className="mr-0.5 h-3.5 w-3.5" />
-                    +4.2%
-                  </span>
+                  <TrendIndicator value={4.2} />
                   <span>{occupiedRooms} / {totalRooms} xona band</span>
                 </div>
               </CardContent>
@@ -224,10 +238,7 @@ export default function Dashboard() {
                   +{monthBookings || bookings.length}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="flex items-center font-semibold text-foreground">
-                    <TrendingUp className="mr-0.5 h-3.5 w-3.5" />
-                    +18.5%
-                  </span>
+                  <TrendIndicator value={18.5} />
                   <span>joriy oyda qabul qilingan</span>
                 </div>
               </CardContent>
@@ -362,9 +373,11 @@ export default function Dashboard() {
                         }}
                       />
                     </PieChart>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-2xl font-bold tracking-tight">{occupancyPercent}%</span>
-                      <span className="text-[11px] text-muted-foreground">Bandlik</span>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="flex size-[104px] flex-col items-center justify-center rounded-full bg-white text-center text-zinc-950 shadow-sm">
+                        <span className="text-2xl font-bold tracking-tight">{occupancyPercent}%</span>
+                        <span className="text-[11px] text-zinc-700">Bandlik</span>
+                      </div>
                     </div>
                   </div>
                 </div>

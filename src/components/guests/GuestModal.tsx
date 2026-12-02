@@ -1,9 +1,25 @@
-import React, { useState, useEffect } from "react";
+"use client";
+
+import React, { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import Modal from "@/components/common/Modal";
 import type { Guest } from "@/types/guest";
 import { useTranslation } from "@/i18n";
 import { useTheme } from "@/theme";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/useToast";
+
+const guestSchema = z.object({
+  fullName: z.string().min(2, "Ism-familiya kamida 2 ta belgi bo'lishi kerak"),
+  phone: z.string().min(13, "Telefon raqam to'liq kiritilishi kerak (+998 XX XXX XX XX)"),
+  passport: z.string().optional(),
+  address: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+type GuestFormData = z.infer<typeof guestSchema>;
 
 interface GuestModalProps {
   isOpen: boolean;
@@ -20,95 +36,104 @@ export default function GuestModal({
 }: GuestModalProps) {
   const { t } = useTranslation();
   const { isDark } = useTheme();
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("+998 ");
+  const { success: toastSuccess, error: toastError } = useToast();
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<GuestFormData>({
+    resolver: zodResolver(guestSchema),
+    defaultValues: {
+      fullName: "",
+      phone: "+998 ",
+      passport: "",
+      address: "",
+      notes: "",
+    },
+  });
+
+  const formatPhone = (raw: string) => {
     const prefix = "+998 ";
-    let raw = e.target.value;
-
-    // Prefiksni o'chirmaslik
-    if (!raw.startsWith(prefix)) {
-      raw = prefix;
+    let digits = raw.replace(/\D/g, "");
+    if (digits.startsWith("998")) {
+      digits = digits.slice(3);
     }
-
-    // Prefiksdan keyingi qismdan faqat raqamlarni olish
-    const digits = raw.slice(prefix.length).replace(/\D/g, "").slice(0, 9);
-
-    // Formatlash: XX XXX XX XX
+    digits = digits.slice(0, 9);
     let formatted = prefix;
     if (digits.length > 0) formatted += digits.slice(0, 2);
     if (digits.length > 2) formatted += " " + digits.slice(2, 5);
     if (digits.length > 5) formatted += " " + digits.slice(5, 7);
     if (digits.length > 7) formatted += " " + digits.slice(7, 9);
-
-    setPhone(formatted);
+    return formatted;
   };
-  const [passport, setPassport] = useState("");
-  const [notes, setNotes] = useState("");
-  const [address, setAddress] = useState("");
-  const [error, setError] = useState<string | null>(null);
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatPhone(e.target.value);
+    setValue("phone", formatted, { shouldValidate: true });
+  };
 
   useEffect(() => {
     const prefix = "+998 ";
     if (initialData) {
-      setFullName(initialData.fullName);
-      // Mavjud raqamni formatlash
-      const existingPhone = initialData.phone || "";
-      const digits = existingPhone.replace(/\D/g, "");
-      // Agar 998 bilan boshlansa, undan keyingi 9 ta raqam
-      const localDigits = digits.startsWith("998") ? digits.slice(3, 12) : digits.slice(0, 9);
-      let formatted = prefix;
-      if (localDigits.length > 0) formatted += localDigits.slice(0, 2);
-      if (localDigits.length > 2) formatted += " " + localDigits.slice(2, 5);
-      if (localDigits.length > 5) formatted += " " + localDigits.slice(5, 7);
-      if (localDigits.length > 7) formatted += " " + localDigits.slice(7, 9);
-      setPhone(formatted);
-      setPassport(initialData.passport || "");
-      setNotes(initialData.notes || "");
-      setAddress(initialData.address || "");
+      reset({
+        fullName: initialData.fullName,
+        phone: formatPhone(initialData.phone || ""),
+        passport: initialData.passport || "",
+        address: initialData.address || "",
+        notes: initialData.notes || "",
+      });
     } else {
-      setFullName("");
-      setPhone(prefix);
-      setPassport("");
-      setNotes("");
-      setAddress("");
+      reset({
+        fullName: "",
+        phone: prefix,
+        passport: "",
+        address: "",
+        notes: "",
+      });
     }
-    setError(null);
-  }, [initialData, isOpen]);
+  }, [initialData, isOpen, reset]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fullName.trim()) {
-      setError(t('guests.name') + " *");
-      return;
-    }
-
+  const onSubmit = (data: GuestFormData) => {
     const payload = initialData
       ? {
           ...initialData,
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          passport: passport.trim(),
-          notes: notes.trim(),
-          address: address.trim(),
+          fullName: data.fullName.trim(),
+          phone: data.phone.trim(),
+          passport: data.passport?.trim() ?? "",
+          notes: data.notes?.trim() ?? "",
+          address: data.address?.trim() ?? "",
         }
       : {
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          passport: passport.trim(),
-          notes: notes.trim(),
-          address: address.trim(),
+          fullName: data.fullName.trim(),
+          phone: data.phone.trim(),
+          passport: data.passport?.trim() ?? "",
+          notes: data.notes?.trim() ?? "",
+          address: data.address?.trim() ?? "",
         };
 
     const ok = onSave(payload);
-    if (ok) onClose();
+    if (ok) {
+      toastSuccess("Muvaffaqiyat", initialData ? "Mehmon yangilandi" : "Mehmon qo'shildi");
+      onClose();
+    } else {
+      toastError("Xatolik", "Mehmonni saqlashda xatolik yuz berdi");
+    }
   };
 
-  const labelClass = isDark ? "block text-xs font-semibold text-slate-300 mb-1" : "block text-xs font-semibold text-gray-700 mb-1";
-  const inputClass = isDark
-    ? "w-full px-3.5 py-2 text-sm border border-slate-700 bg-slate-800 text-white rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-    : "w-full px-3.5 py-2 text-sm border border-gray-200 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none";
+  const labelClass = `block text-xs font-semibold mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`;
+  const inputClass = (hasError: boolean) => `w-full px-3.5 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-colors ${
+    hasError
+      ? isDark
+        ? "border-red-500 bg-red-500/5 focus:border-red-500"
+        : "border-red-500 bg-red-50 focus:border-red-500"
+      : isDark
+      ? "border-slate-700 bg-slate-800 text-white focus:border-slate-500"
+      : "border-gray-200 bg-white text-gray-900 focus:border-gray-400"
+  }`;
+  const errorClass = `mt-1.5 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
 
   return (
     <Modal
@@ -116,25 +141,18 @@ export default function GuestModal({
       onClose={onClose}
       title={initialData ? t('guests.modalTitleEdit') : t('guests.modalTitleAdd')}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="p-3 bg-red-500/10 text-red-500 rounded-xl text-xs font-medium border border-red-500/30">
-            {error}
-          </div>
-        )}
-
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <label className={labelClass}>
             {t('guests.name')} *
           </label>
           <input
+            {...register("fullName")}
             type="text"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
             placeholder="Jasur Aliyev"
-            className={inputClass}
+            className={inputClass(!!errors.fullName)}
           />
+          {errors.fullName && <p className={errorClass}>{errors.fullName.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -143,12 +161,13 @@ export default function GuestModal({
               {t('common.phone')}
             </label>
             <input
+              {...register("phone")}
               type="tel"
-              value={phone}
               onChange={handlePhoneChange}
               placeholder="+998 90 123 45 67"
-              className={inputClass}
+              className={inputClass(!!errors.phone)}
             />
+            {errors.phone && <p className={errorClass}>{errors.phone.message}</p>}
           </div>
 
           <div>
@@ -156,11 +175,10 @@ export default function GuestModal({
               {t('guests.passport')}
             </label>
             <input
+              {...register("passport")}
               type="text"
-              value={passport}
-              onChange={(e) => setPassport(e.target.value.toUpperCase())}
               placeholder="AA 1234567"
-              className={`${inputClass} uppercase font-mono`}
+              className={`${inputClass(false)} uppercase font-mono`}
             />
           </div>
         </div>
@@ -170,11 +188,10 @@ export default function GuestModal({
             {t('common.address')}
           </label>
           <input
+            {...register("address")}
             type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
             placeholder="Qarshi"
-            className={inputClass}
+            className={inputClass(false)}
           />
         </div>
 
@@ -183,11 +200,10 @@ export default function GuestModal({
             {t('common.notes')}
           </label>
           <textarea
+            {...register("notes")}
             rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
             placeholder="..."
-            className={`${inputClass} resize-none`}
+            className={`${inputClass(false)} resize-none`}
           />
         </div>
 
@@ -200,13 +216,12 @@ export default function GuestModal({
                 ? "px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition cursor-pointer"
                 : "px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition cursor-pointer"
             }
+            disabled={isSubmitting}
           >
             {t('common.cancel')}
           </button>
-          <Button
-            type="submit"
-          >
-            {t('common.save')}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saqlanmoqda..." : t('common.save')}
           </Button>
         </div>
       </form>

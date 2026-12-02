@@ -3,7 +3,7 @@ export interface MockUser {
   name: string;
   username: string;
   password: string;
-  role: 'ADMIN' | 'STAFF' | 'GUEST';
+  role: 'ADMIN' | 'MANAGER' | 'STAFF' | 'GUEST';
   roleName: string;
   description: string;
   phone?: string;
@@ -25,7 +25,7 @@ export const MOCK_USERS: MockUser[] = [
     name: 'Lola Karimova',
     username: 'manager',
     password: '123',
-    role: 'ADMIN',
+    role: 'MANAGER',
     roleName: 'Menejer',
     description: "Mehmonxona boshqaruvchisi huquqlari",
     phone: '+998 91 234 56 78',

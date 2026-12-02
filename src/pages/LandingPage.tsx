@@ -1,14 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Car, ChevronDown, ChevronLeft, ChevronRight, Clock, Hotel, LogOut, Sun, Moon, UserRound, Wifi } from "lucide-react";
+import { Car, ChevronDown, ChevronLeft, ChevronRight, Clock, Hotel, LogOut, Menu, Sun, Moon, UserRound, Wifi, X } from "lucide-react";
 import { useTheme } from "@/theme";
 import { StorageService } from "@/services/storage";
 import { isUserAuthenticated, getStoredCurrentUser, logoutUser } from "@/services/mockAuth";
 import { BookingStateService } from "@/services/bookingState";
+import { BookingApiService } from "@/services/bookingApi";
 import { AuthRequiredModal } from "@/components/bookings/AuthRequiredModal";
 import { HOTEL_INFORMATION, type HotelInfoKey } from "@/data/hotelInformation";
 import type { Room } from "@/types/room";
-import "@/origin-landing.css";
 
 type FacilityKey = HotelInfoKey | "breakfast" | "security" | "meeting";
 
@@ -26,9 +26,35 @@ interface GuestReview {
   rating: number;
 }
 
-const REVIEW_STORAGE_KEY = "origin_hotel_reviews";
-
 const SAMPLE_REVIEWS: GuestReview[] = [
+  {
+    id: "sample-dilshod",
+    name: "Dilshod Qodirov",
+    context: "Ish safari",
+    text: "Xona ozoda va qulay edi. Ro‘yxatdan o‘tish tez bo‘ldi, xodimlar juda xushmuomala.",
+    rating: 5,
+  },
+  {
+    id: "sample-yulduz",
+    name: "Yulduz Eshonqulova",
+    context: "Oilaviy dam olish",
+    text: "Nonushta mazali, xona esa sokin. Bir necha kunlik safar uchun juda qulay joy.",
+    rating: 5,
+  },
+  {
+    id: "sample-azizbek",
+    name: "Azizbek Norov",
+    context: "Mehmon",
+    text: "Joylashuvi qulay, xizmatlar o‘z vaqtida ko‘rsatildi. Yana kelishga arziydi.",
+    rating: 5,
+  },
+  {
+    id: "sample-madina",
+    name: "Madina Tursunova",
+    context: "Qisqa safar",
+    text: "Mehmonxona toza, xodimlar yordam berishga tayyor. Bron qilish ham oson bo‘ldi.",
+    rating: 5,
+  },
   {
     id: "sample-jasur",
     name: "Jasur Aliyev",
@@ -43,47 +69,7 @@ const SAMPLE_REVIEWS: GuestReview[] = [
     text: "Nonushta mazali, joylashuv ajoyib. Metroga besh daqiqa. Yana kelamiz.",
     rating: 5,
   },
-  {
-    id: "sample-sardor",
-    name: "Sardor Ulug‘bekov",
-    context: "Mehmon",
-    text: "Suite xonasi rasmdagidan ham yaxshi chiqdi. Transfer vaqtida kutib oldi.",
-    rating: 5,
-  },
 ];
-
-const isGuestReview = (value: unknown): value is GuestReview =>
-  typeof value === "object" &&
-  value !== null &&
-  "id" in value &&
-  typeof value.id === "string" &&
-  "name" in value &&
-  typeof value.name === "string" &&
-  "context" in value &&
-  typeof value.context === "string" &&
-  "text" in value &&
-  typeof value.text === "string" &&
-  "rating" in value &&
-  typeof value.rating === "number" &&
-  Number.isInteger(value.rating) &&
-  value.rating >= 1 &&
-  value.rating <= 5;
-
-const readStoredReviews = (): GuestReview[] => {
-  try {
-    const savedReviews = window.localStorage.getItem(REVIEW_STORAGE_KEY);
-    if (!savedReviews) return [];
-
-    const parsedReviews: unknown = JSON.parse(savedReviews);
-    if (!Array.isArray(parsedReviews) || !parsedReviews.every(isGuestReview)) {
-      throw new Error("Stored reviews have an invalid format.");
-    }
-    return parsedReviews;
-  } catch (error) {
-    console.error("Could not load saved guest reviews:", error);
-    return [];
-  }
-};
 
 const FACILITY_INFORMATION: Record<FacilityKey, FacilityInformation> = {
   ...HOTEL_INFORMATION,
@@ -201,6 +187,11 @@ export default function LandingPage() {
   const location = useLocation();
   const [currentUser, setCurrentUser] = useState(() => getStoredCurrentUser());
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = "Origin Hotel Qarshi — Zamonaviy mehmonxona va onlayn bron";
+  }, []);
 
   useEffect(() => {
     const syncAuth = () => setCurrentUser(getStoredCurrentUser());
@@ -241,6 +232,22 @@ export default function LandingPage() {
     mediaQuery.addEventListener("change", updateScreenSize);
     return () => mediaQuery.removeEventListener("change", updateScreenSize);
   }, []);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 1100) setMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     const root = landingRef.current;
@@ -347,18 +354,26 @@ export default function LandingPage() {
   const scrollRooms = (direction: -1 | 1) => {
     const track = roomsTrackRef.current;
     if (!track) return;
-    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: "smooth" });
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".room"));
+    if (cards.length === 0) return;
+
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const step = cards[0].getBoundingClientRect().width + gap;
+    const currentIndex = Math.round(track.scrollLeft / step);
+    const nextIndex = Math.max(0, Math.min(cards.length - 1, currentIndex + direction));
+    track.scrollTo({ left: nextIndex * step, behavior: "smooth" });
   };
 
   // Modal holati
   const [modalOpen, setModalOpen] = useState(false);
-  const [authRequiredOpen, setAuthRequiredOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingTargetRoom, setPendingTargetRoom] = useState<DisplayRoomItem | null>(null);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [modalStep, setModalStep] = useState<number>(0);
   const [selectedExtras, setSelectedExtras] = useState<Record<string, boolean>>({});
   const [detailsRoom, setDetailsRoom] = useState<DisplayRoomItem | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<FacilityKey | null>(null);
-  const [visitorReviews] = useState<GuestReview[]>(readStoredReviews);
+  const [bookingLoading, setBookingLoading] = useState(false);
   
   // Mehmon shaxsiy ma'lumotlari
   const [guestName, setGuestName] = useState("");
@@ -420,19 +435,31 @@ export default function LandingPage() {
 
   // Modalni ochish
   const handleOpenBooking = (roomId: number) => {
+    const targetRoom = displayRooms.find((room) => room.id === roomId) || null;
+
     if (!isUserAuthenticated()) {
-      BookingStateService.savePendingBooking({
+      const pendingData = {
         roomId,
-        roomName: displayRooms.find((room) => room.id === roomId)?.name,
-        roomNumber: displayRooms.find((room) => room.id === roomId)?.roomNumber,
+        roomName: targetRoom ? `#${targetRoom.roomNumber} · ${targetRoom.name}` : undefined,
+        roomNumber: targetRoom ? targetRoom.roomNumber : undefined,
         checkIn,
         checkOut,
         guests,
+        roomPrice: targetRoom ? targetRoom.price : undefined,
         payMethod,
+      };
+      BookingStateService.savePendingBooking(pendingData);
+      setPendingTargetRoom(targetRoom);
+      navigate("/login", {
+        replace: true,
+        state: { fromBooking: true, from: "/" },
       });
-      setAuthRequiredOpen(true);
       return;
     }
+
+    const current = getStoredCurrentUser();
+    if (current?.name && !guestName) setGuestName(current.name);
+    if (current?.phone && guestPhone === "+998 ") setGuestPhone(current.phone);
 
     setSelectedRoomId(roomId);
     setSelectedExtras({});
@@ -440,6 +467,16 @@ export default function LandingPage() {
     setModalStep(0);
     setFormError("");
     setModalOpen(true);
+  };
+
+  const handleAuthModalLogin = () => {
+    setAuthModalOpen(false);
+    navigate("/login", { state: { fromBooking: true } });
+  };
+
+  const handleAuthModalRegister = () => {
+    setAuthModalOpen(false);
+    navigate("/register", { state: { fromBooking: true } });
   };
 
   // Modalni yopish
@@ -481,28 +518,28 @@ export default function LandingPage() {
 
   useEffect(() => {
     document.body.style.overflow =
-      modalOpen || authRequiredOpen || detailsRoom || selectedFacility ? "hidden" : "";
+      modalOpen || detailsRoom || selectedFacility || authModalOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [modalOpen, authRequiredOpen, detailsRoom, selectedFacility]);
+  }, [modalOpen, detailsRoom, selectedFacility, authModalOpen]);
 
   // ESC orqali yopish
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (authModalOpen) setAuthModalOpen(false);
         if (modalOpen) handleCloseModal();
-        if (authRequiredOpen) setAuthRequiredOpen(false);
         if (detailsRoom) handleCloseRoomDetails();
         if (selectedFacility) setSelectedFacility(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalOpen, authRequiredOpen, detailsRoom, selectedFacility]);
+  }, [modalOpen, detailsRoom, selectedFacility, authModalOpen]);
 
-  // Bronni tasdiqlash
-  const handleConfirmBooking = () => {
+  // Bronni tasdiqlash (Backend API orqali xavfsiz bron qilish)
+  const handleConfirmBooking = async () => {
     const trimmedName = guestName.trim();
     const cleanPhone = guestPhone.replace(/\D/g, "");
     const cleanPassport = guestPassport.trim();
@@ -529,74 +566,46 @@ export default function LandingPage() {
       return;
     }
 
-    // Tanlangan sanalarda bo'sh xonani topamiz
-    const allRooms = StorageService.getRooms();
-    const availableRoom = allRooms.find((r) =>
-      r.id === selectedRoom.id &&
-      StorageService.checkRoomAvailability(r.id, checkIn, checkOut)
-    );
-
-    if (!availableRoom) {
-      setFormError("Kechirasiz, tanlangan xona bu sanalarda band. Boshqa xona yoki sanani tanlang.");
-      return;
-    }
-
-    const code = "OG-" + Math.floor(10000 + Math.random() * 89999);
-    setBookingCode(code);
+    setBookingLoading(true);
+    setFormError("");
 
     try {
-      const guestsList = StorageService.getGuests();
-      const existingGuest = guestsList.find(
-        (g) => g.phone === guestPhone.trim() || g.fullName.toLowerCase() === trimmedName.toLowerCase()
-      );
-
-      let guestId = existingGuest ? existingGuest.id : Date.now();
-      if (!existingGuest) {
-        const added = StorageService.addGuest({
-          fullName: trimmedName,
-          phone: guestPhone.trim(),
-          passport: cleanPassport,
-          notes: `Saytdan bron: ${code}, ${payMethod === "card" ? "Karta" : "Mehmonxonada"}`,
-          address: cleanAddress,
-          lastVisit: checkIn,
-        });
-        guestId = added.id;
-      }
-
-      const res = StorageService.addBooking({
-        guestId: guestId,
-        guest: trimmedName,
-        roomId: availableRoom.id,
-        room: `${availableRoom.number} — ${availableRoom.type}`,
-        checkIn: checkIn,
-        checkOut: checkOut,
-        nights: nightsCount,
+      const res = await BookingApiService.createBooking({
+        roomId: selectedRoom.id,
+        checkIn,
+        checkOut,
+        guestName: trimmedName,
+        guestPhone: guestPhone.trim(),
+        guestPassport: cleanPassport,
+        guestAddress: cleanAddress,
         price: calculateTotal,
-        status: "Kutilmoqda",
-        notes: `Saytdan avtomatik bron (${code}). Xona: ${availableRoom.number}. To'lov: ${payMethod === "card" ? "Karta orqali" : "Mehmonxonada"}. Tel: ${guestPhone.trim()}`,
+        nights: nightsCount,
+        payMethod,
+        notes: `Saytdan onlayn bron (${payMethod === "card" ? "Karta orqali" : "Mehmonxonada"})`,
       });
 
       if (!res.success) {
+        if (res.status === 401) {
+          setModalOpen(false);
+          setAuthModalOpen(true);
+          return;
+        }
         setFormError(res.error || "Bron qilishda xatolik yuz berdi.");
         return;
       }
 
+      setBookingCode(res.bookingCode || "OG-" + Math.floor(10000 + Math.random() * 89999));
+      BookingStateService.clearPendingBooking();
       setModalStep(1);
-    } catch (err) {
-      console.warn("StorageService sync notice:", err);
-      setFormError("Bron qilishda xatolik yuz berdi. Iltimos, qaytadan urinib ko'ring.");
+    } catch {
+      setFormError("Bron qilishda xatolik yuz berdi. Iltimos, qaytadan urinib ko‘ring.");
+    } finally {
+      setBookingLoading(false);
     }
   };
 
   return (
     <div ref={landingRef} className={`landing-page-root ${isDark ? "dark" : ""}`} data-theme={isDark ? "dark" : "light"}>
-      <AuthRequiredModal
-        isOpen={authRequiredOpen}
-        onClose={() => setAuthRequiredOpen(false)}
-        pendingBooking={BookingStateService.getPendingBooking()}
-        onLogin={() => navigate("/login", { state: { fromBooking: true } })}
-        onRegister={() => navigate("/register", { state: { fromBooking: true } })}
-      />
       {/* HEADER */}
       <header className="landing-header">
         <div className="wrap nav" data-reveal>
@@ -605,18 +614,10 @@ export default function LandingPage() {
             <span>Origin Hotel</span>
           </a>
           <nav className="nav-links" aria-label="Asosiy menyu">
-            <a className="l" href="#xonalar">
-              Xonalar
-            </a>
-            <a className="l" href="#qulayliklar">
-              Qulayliklar
-            </a>
-            <a className="l" href="#sharhlar">
-              Sharhlar
-            </a>
-            <a className="l" href="#manzil">
-              Manzil
-            </a>
+            <a className="l" href="#xonalar">Xonalar</a>
+            <a className="l" href="#qulayliklar">Qulayliklar</a>
+            <a className="l" href="#sharhlar">Sharhlar</a>
+            <a className="l" href="#manzil">Manzil</a>
           </nav>
           <div className="nav-actions">
             <button
@@ -626,11 +627,7 @@ export default function LandingPage() {
               onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
               title={isDark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
             >
-              {isDark ? (
-                <Sun size={19} strokeWidth={2.1} />
-              ) : (
-                <Moon size={19} strokeWidth={2.1} />
-              )}
+              {isDark ? <Sun size={19} strokeWidth={2.1} /> : <Moon size={19} strokeWidth={2.1} />}
             </button>
             {currentUser ? (
               <div className="account-menu">
@@ -649,15 +646,25 @@ export default function LandingPage() {
                   <div className="account-dropdown" role="menu">
                     <div className="account-dropdown-head">
                       <b>{currentUser.name}</b>
-                      <span>{currentUser.role === "GUEST" ? "Mehmon" : "Xodim"}</span>
+                      <span>
+                        {currentUser.role === "GUEST"
+                          ? "Mehmon"
+                          : currentUser.role === "MANAGER"
+                            ? "Menejer"
+                            : currentUser.role === "ADMIN"
+                              ? "Administrator"
+                              : "Xodim"}
+                      </span>
                     </div>
-                    {currentUser.role === "ADMIN" && (
-                      <button type="button" role="menuitem" onClick={() => navigate("/admin")}>
-                        Boshqaruv paneli
-                      </button>
-                    )}
-                    {currentUser.role === "STAFF" && (
-                      <button type="button" role="menuitem" onClick={() => navigate("/staff")}>
+                    {currentUser.role !== "GUEST" && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          navigate(currentUser.role === "ADMIN" ? "/admin" : currentUser.role === "MANAGER" ? "/manager" : "/staff");
+                        }}
+                      >
                         Boshqaruv paneli
                       </button>
                     )}
@@ -683,16 +690,48 @@ export default function LandingPage() {
               </Link>
             )}
             <button
-              className="btn"
+              className="btn nav-book-btn"
               onClick={() => {
+                setMobileNavOpen(false);
                 const el = document.getElementById("xonalar");
                 if (el) el.scrollIntoView({ behavior: "smooth" });
               }}
             >
               Band qilish
             </button>
+            <button
+              type="button"
+              className="mobile-nav-toggle"
+              aria-label={mobileNavOpen ? "Menyuni yopish" : "Menyuni ochish"}
+              aria-expanded={mobileNavOpen}
+              aria-controls="landing-mobile-nav"
+              onClick={() => setMobileNavOpen((open) => !open)}
+            >
+              {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+        {mobileNavOpen && (
+          <div id="landing-mobile-nav" className="mobile-nav-panel">
+            <div className="wrap mobile-nav-inner">
+              <a href="#xonalar" onClick={() => setMobileNavOpen(false)}>Xonalar</a>
+              <a href="#qulayliklar" onClick={() => setMobileNavOpen(false)}>Qulayliklar</a>
+              <a href="#sharhlar" onClick={() => setMobileNavOpen(false)}>Sharhlar</a>
+              <a href="#manzil" onClick={() => setMobileNavOpen(false)}>Manzil</a>
+              <button
+                type="button"
+                className="btn dk mobile-nav-cta"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  const el = document.getElementById("xonalar");
+                  if (el) el.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                Band qilish
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* MAIN CONTENT */}
@@ -703,7 +742,7 @@ export default function LandingPage() {
           <div className="wrap">
             <div data-reveal>
               <div className="badge">
-                <b>★ 4.9</b> 1 200 dan ortiq mehmon bahosi
+                Qarshi shahar markazida
               </div>
               <h1 className="serif">
                 Shahar markazidagi <em>shinam</em> mehmonxona
@@ -718,11 +757,11 @@ export default function LandingPage() {
                 <li><Car size={18} aria-hidden="true" />Bepul avtoturargoh</li>
               </ul>
               <div className="cta">
-                <a className="btn" href="#xonalar">
-                  Xonalarni ko‘rish
+                <a className="btn" href="#bron">
+                  Bron qilish
                 </a>
-                <a className="btn o" href="#manzil">
-                  Manzilni ko‘rish
+                <a className="btn o" href="#xonalar">
+                  Xonalarni ko‘rish
                 </a>
               </div>
             </div>
@@ -730,7 +769,7 @@ export default function LandingPage() {
         </div>
 
         {/* SEARCH PANEL */}
-        <div className="wrap search">
+        <div className="wrap search" id="bron">
           <div className="panel" data-reveal>
             <div className="search-heading">
               <h2>Bron qilish</h2>
@@ -815,11 +854,16 @@ export default function LandingPage() {
                 className={`rooms${visibleRooms.length === 1 ? " rooms--single" : visibleRooms.length === 2 ? " rooms--double" : ""}`}
                 ref={roomsTrackRef}
               >
-                {visibleRooms.map((room) => (
+                {visibleRooms.map((room, roomIndex) => (
                 <article key={room.id} className="room" data-reveal>
                   <div className="pic">
                     {room.imageUrl ? (
-                      <img src={room.imageUrl} alt={`#${room.roomNumber} ${room.name} xonasi`} />
+                      <img
+                        src={room.imageUrl}
+                        alt={`#${room.roomNumber} ${room.name} xonasi`}
+                        loading={roomIndex < roomPreviewCount ? "eager" : "lazy"}
+                        decoding="async"
+                      />
                     ) : (
                       <svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                         <defs>
@@ -846,7 +890,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                   <div className="rb">
-                    <h3>#{room.roomNumber} · {room.name}</h3>
+                    <h3>{room.roomNumber} · {room.name}</h3>
                     <p>{room.desc}</p>
                     <div className="chips">
                       {room.chips.map((c) => (
@@ -876,6 +920,12 @@ export default function LandingPage() {
                   </div>
                 </article>
               ))}
+                {visibleRooms.length === 0 && (
+                  <div className="rooms-empty">
+                    <p>Hozircha xonalar topilmadi.</p>
+                    <span>Tanlangan sana yoki filtrlarga mos xona yo‘q.</span>
+                  </div>
+                )}
               </div>
               {isSmallScreen && displayRooms.length > 1 && (
                 <button
@@ -997,10 +1047,16 @@ export default function LandingPage() {
           <div className="wrap">
             <div className="h" data-reveal>
               <h2 className="serif">Mehmonlar nima deydi</h2>
-              <p>Mehmonlarimizning taassurotlari va baholari.</p>
+              <p>Namuna sharhlar haqiqiy mijoz fikri emas.</p>
+              <p className="review-swipe-hint">Boshqa sharhlarni ko‘rish uchun yon tomonga suring.</p>
             </div>
-            <div className="rev">
-              {[...visitorReviews, ...SAMPLE_REVIEWS].slice(4).map((review, index) => (
+            <div
+              className="rev"
+              role="region"
+              aria-label="Mehmonlar sharhlari. Keyingi sharh uchun yon tomonga suring."
+              tabIndex={0}
+            >
+              {SAMPLE_REVIEWS.map((review, index) => (
                 <article className="rv" key={review.id} data-reveal>
                   <div className="st" role="img" aria-label={`${review.rating} yulduzdan ${review.rating}`}>
                     {"★".repeat(review.rating)}
@@ -1173,10 +1229,10 @@ export default function LandingPage() {
                   background: `linear-gradient(135deg, ${detailsRoom.colorA}, ${detailsRoom.colorB})`,
                 }}
               >
-                #{detailsRoom.roomNumber} · {detailsRoom.name}
+                {detailsRoom.roomNumber} · {detailsRoom.name}
               </div>
             )}
-            <h2 id="room-details-title">#{detailsRoom.roomNumber} · {detailsRoom.name} xonasi</h2>
+            <h2 id="room-details-title">{detailsRoom.roomNumber} · {detailsRoom.name} xonasi</h2>
             <p className="room-details-description">{detailsRoom.desc}</p>
             <div className="chips room-details-chips">
               {detailsRoom.chips.map((chip) => (
@@ -1228,7 +1284,7 @@ export default function LandingPage() {
             {modalStep === 0 && (
               <div>
                 <div>
-                  <h3 id="mt">#{selectedRoom.roomNumber} · {selectedRoom.name} xonasi</h3>
+                  <h3 id="mt">{selectedRoom.roomNumber} · {selectedRoom.name} xonasi</h3>
                   <div className="sm booking-summary-edit">
                     <div>
                       <label htmlFor="modal-checkin">Kelish</label>
@@ -1374,8 +1430,8 @@ export default function LandingPage() {
                         <b>{fmt(calculateTotal)} so‘m</b>
                       </div>
 
-                      <button className="btn dk w" type="submit" disabled={nightsCount <= 0}>
-                        Bronni tasdiqlash
+                      <button className="btn dk w" type="submit" disabled={nightsCount <= 0 || bookingLoading}>
+                        {bookingLoading ? "Bron tasdiqlanmoqda..." : "Bronni tasdiqlash"}
                       </button>
                     </form>
                 </div>
@@ -1397,7 +1453,7 @@ export default function LandingPage() {
 
                 <div className="rw">
                   <span>Xona</span>
-                  <b>#{selectedRoom.roomNumber} · {selectedRoom.name}</b>
+                  <b>{selectedRoom.roomNumber} · {selectedRoom.name}</b>
                 </div>
                 <div className="rw">
                   <span>Sanalar</span>
@@ -1427,7 +1483,7 @@ export default function LandingPage() {
                   <div>
                     <b>{guestName.trim()}</b>
                     <span>
-                      #{selectedRoom.roomNumber} · {selectedRoom.name} · {nightsCount} kecha · admin panelga tushdi
+                      {selectedRoom.roomNumber} · {selectedRoom.name} · {nightsCount} kecha · admin panelga tushdi
                     </span>
                   </div>
                   <span className="pill">Kutilmoqda</span>
@@ -1445,6 +1501,25 @@ export default function LandingPage() {
           </div>
         </div>
       )}
+
+      {/* AUTH REQUIRED MODAL (Tizimga kirish talab qilinadigan premium popup) */}
+      <AuthRequiredModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onLogin={handleAuthModalLogin}
+        onRegister={handleAuthModalRegister}
+        pendingBooking={
+          pendingTargetRoom
+            ? {
+                roomId: pendingTargetRoom.id,
+                roomName: `#${pendingTargetRoom.roomNumber} · ${pendingTargetRoom.name}`,
+                checkIn,
+                checkOut,
+                guests,
+              }
+            : BookingStateService.getPendingBooking()
+        }
+      />
     </div>
   );
 }

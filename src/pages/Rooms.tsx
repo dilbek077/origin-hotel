@@ -169,15 +169,15 @@ export default function Rooms() {
         </div>
 
         <div className="p-5 sm:p-6">
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:[grid-template-columns:repeat(5,minmax(0,1fr))]">
+          <div className="grid min-w-0 items-center gap-4 sm:grid-cols-2 lg:[grid-template-columns:1.5fr_1fr_1fr_1fr_1fr]">
             <div className="relative min-w-0">
-              <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? "text-slate-500" : "text-slate-400"}`} />
+              <Search size={16} className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${isDark ? "text-slate-500" : "text-slate-400"}`} />
               <input
                 type="text"
                 placeholder={t('rooms.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className={`h-16 w-full rounded-xl border py-4 pl-11 pr-4 text-base shadow-sm outline-none transition-colors ${fieldShell}`}
+                className={`h-12 w-full rounded-xl! border py-2.5 pl-10 pr-4 text-sm shadow-sm outline-none transition-colors ${fieldShell}`}
               />
             </div>
 
@@ -185,7 +185,7 @@ export default function Rooms() {
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger
                   size="default"
-                  className={`h-16 w-full rounded-xl border px-4 text-base shadow-sm transition-colors ${fieldShell}`}
+                  className={`h-12 w-full rounded-xl border px-4 text-sm shadow-sm transition-colors ${fieldShell}`}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -196,7 +196,7 @@ export default function Rooms() {
                     <SelectItem
                       key={opt}
                       value={opt}
-                      className={`py-2.5 text-base ${isDark ? "focus:bg-slate-800 focus:text-white" : "focus:bg-slate-100 focus:text-slate-950"}`}
+                      className={`py-2.5 text-sm ${isDark ? "focus:bg-slate-800 focus:text-white" : "focus:bg-slate-100 focus:text-slate-950"}`}
                     >
                       {opt === "Barchasi" ? t('common.all') : translateStatus(opt)}
                     </SelectItem>
@@ -205,25 +205,25 @@ export default function Rooms() {
               </Select>
             </div>
 
-            <div className={`flex h-16 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-600">
+            <div className={`flex h-12 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-base font-medium">{vacantCount} ta bo‘sh</span>
+              <span className="text-sm font-medium">{vacantCount} ta bo‘sh</span>
             </div>
 
-            <div className={`flex h-16 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-600">
+            <div className={`flex h-12 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-base font-medium">{occupiedCount} ta band</span>
+              <span className="text-sm font-medium">{occupiedCount} ta band</span>
             </div>
 
-            <div className={`flex h-16 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-600">
+            <div className={`flex h-12 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-base font-medium">{rooms.length} ta jami</span>
+              <span className="text-sm font-medium">{rooms.length} ta jami</span>
             </div>
           </div>
 

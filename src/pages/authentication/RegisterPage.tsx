@@ -10,14 +10,18 @@ import {
   Lock,
   Phone,
   ShieldCheck,
+  Moon,
+  Sun,
   User,
 } from 'lucide-react';
 import { registerMockUser, storeUserSession } from '@/services/mockAuth';
 import { BookingStateService } from '@/services/bookingState';
+import { useTheme } from '@/theme';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isDark, toggleTheme } = useTheme();
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -96,10 +100,8 @@ export default function RegisterPage() {
         return;
       }
 
-      // Tizimga sessiyani o'rnatish
       storeUserSession(res.user);
 
-      // Agar booking jarayonidan kelgan bo'lsa, asosiy sahifadagi booking modaliga qaytarish
       if (fromBooking) {
         navigate('/', { replace: true, state: { resumeBooking: true } });
       } else {
@@ -112,54 +114,98 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 transition-colors duration-200 dark:bg-[#0a0a0a] dark:text-neutral-100 flex flex-col justify-between">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#f7f7f5] text-neutral-900 transition-colors duration-200 dark:bg-[#090c0f] dark:text-neutral-100">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-70 dark:opacity-100"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(120,120,120,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(120,120,120,0.08) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-neutral-300/40 blur-[100px] dark:bg-white/5"
+      />
       {/* Top Bar */}
-      <header className="border-b border-neutral-200 bg-white/80 backdrop-blur-md dark:border-neutral-800 dark:bg-black/60 sticky top-0 z-20">
+      <header className="relative z-20 border-b border-neutral-200 bg-white/85 backdrop-blur-md dark:border-neutral-800/90 dark:bg-[#090c0f]/90 sticky top-0">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-neutral-600 transition hover:text-black dark:text-neutral-400 dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Asosiy sahifaga qaytish</span>
           </Link>
 
           <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight text-neutral-900 dark:text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-              <Hotel className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900">
+              <Hotel className="h-4.5 w-4.5" />
             </span>
             <span className="font-serif text-lg tracking-normal">Origin Hotel</span>
           </Link>
 
-          <Link
-            to="/login"
-            state={{ fromBooking }}
-            className="text-xs font-medium text-neutral-900 underline-offset-4 hover:underline dark:text-white sm:text-sm"
-          >
-            Tizimga kirish
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => toggleTheme()}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"
+              aria-label={isDark ? 'Ochiq mavzuga o‘tish' : 'Tungi mavzuga o‘tish'}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <Link
+              to="/login"
+              state={{ fromBooking }}
+              className="rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-900 underline-offset-4 hover:bg-neutral-100 hover:underline dark:text-white dark:hover:bg-neutral-900 sm:text-sm"
+            >
+              Tizimga kirish
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* Main Form Container */}
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-        <div className="w-full max-w-md">
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-5 sm:px-6 sm:py-8">
+        <div className="w-full max-w-[620px]">
           {/* Card */}
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#121212] sm:p-8">
-            <div className="mb-6">
-              <h1 className="font-serif text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-                Ro‘yxatdan o‘tish
-              </h1>
-              <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
-                Origin Hotel orqali xonalarni qulay va tez bron qilish uchun yangi hisob yarating.
-              </p>
+          <div className="relative rounded-2xl border border-neutral-200/90 bg-white/95 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur-sm before:pointer-events-none before:absolute before:left-8 before:right-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-neutral-400 before:to-transparent dark:border-neutral-800 dark:bg-[#12161a]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.35)] sm:p-6">
+            <div className="mb-5">
+              <div className="mb-5 flex items-center gap-2" aria-label="Ro‘yxatdan o‘tish bosqichlari">
+                <div className="flex h-7 min-w-7 items-center justify-center rounded-full bg-neutral-900 px-2 text-[11px] font-bold text-white dark:bg-white dark:text-neutral-900">
+                  1
+                </div>
+                <span className="text-xs font-semibold text-neutral-900 dark:text-white">Hisob yaratish</span>
+                <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
+                <div className="flex h-7 min-w-7 items-center justify-center rounded-full border border-neutral-200 bg-neutral-50 px-2 text-[11px] font-bold text-neutral-400 dark:border-neutral-700 dark:bg-neutral-900">
+                  2
+                </div>
+                <span className="text-xs font-medium text-neutral-400">Bronni yakunlash</span>
+              </div>
+              <div className="mb-3 flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-[0_8px_18px_rgba(23,23,23,0.16)] dark:bg-white dark:text-neutral-900">
+                  <User className="h-5 w-5" />
+                </div>
+                <div>
+                  <h1 className="font-serif text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+                    Ro‘yxatdan o‘tish
+                  </h1>
+                  <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                    Origin Hotel hisobingizni yarating
+                  </p>
+                </div>
+              </div>
 
               {fromBooking && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-neutral-200 bg-neutral-100/70 p-3 text-xs text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-neutral-900 dark:text-white" />
-                  <span>
-                    Tanlangan xonangiz saqlab qolindi. Ro‘yxatdan o‘tgach, darhol bron qilishni yakunlashingiz mumkin.
-                  </span>
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-xs leading-5 text-neutral-700 dark:border-neutral-700/80 dark:bg-neutral-900/80 dark:text-neutral-300">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-neutral-900 dark:text-white">Tanlangan bron saqlab qolindi</p>
+                    <p className="mt-0.5">Ro‘yxatdan o‘tgach, xona va sana ma’lumotlari bilan davom etasiz.</p>
+                  </div>
                 </div>
               )}
             </div>
@@ -183,7 +229,7 @@ export default function RegisterPage() {
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="Jasur"
-                      className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:focus:ring-white"
+                      className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                       required
                     />
                   </div>
@@ -205,7 +251,7 @@ export default function RegisterPage() {
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Aliyev"
-                      className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:focus:ring-white"
+                      className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                       required
                     />
                   </div>
@@ -229,7 +275,7 @@ export default function RegisterPage() {
                     value={phone}
                     onChange={handlePhoneChange}
                     placeholder="+998 90 123 45 67"
-                    className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-sm font-medium tracking-wide text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:focus:ring-white"
+                    className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm font-medium tracking-wide text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
                   />
                 </div>
@@ -252,7 +298,7 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Kamida 6 ta belgi"
-                    className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:focus:ring-white"
+                    className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
                   />
                   <button
@@ -283,7 +329,7 @@ export default function RegisterPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Parolni qayta kiriting"
-                    className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:focus:ring-white"
+                    className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
                   />
                   <button
@@ -301,9 +347,10 @@ export default function RegisterPage() {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-neutral-200 bg-neutral-100 p-3 text-xs text-red-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-red-400"
+                  className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700 dark:border-red-900/70 dark:bg-red-950/30 dark:text-red-300"
                 >
-                  {error}
+                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                  <span>{error}</span>
                 </div>
               )}
 
@@ -311,7 +358,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-black active:scale-[0.99] disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
               >
                 {loading ? 'Ro‘yxatdan o‘tkazilmoqda...' : 'Ro‘yxatdan o‘tish'}
                 {!loading && <ArrowRight className="h-4 w-4" />}
@@ -331,7 +378,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-neutral-400 dark:text-neutral-500">
+          <div className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-neutral-400 dark:text-neutral-500">
             <ShieldCheck className="h-4 w-4" />
             <span>Origin Hotel shaxsiy ma’lumotlar xavfsizligini kafolatlaydi</span>
           </div>
@@ -339,7 +386,7 @@ export default function RegisterPage() {
       </main>
 
       {/* Footer */}
-      <footer className="py-4 text-center text-xs text-neutral-400 dark:text-neutral-600">
+      <footer className="relative z-10 py-3 text-center text-[11px] text-neutral-400 dark:text-neutral-600">
         © 2026 Origin Hotel. Barcha huquqlar himoyalangan.
       </footer>
     </div>

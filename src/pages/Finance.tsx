@@ -12,12 +12,13 @@ import type { Transaction } from "@/types/finance";
 import { StorageService } from "@/services/storage";
 import TransactionModal from "@/components/finance/TransactionModal";
 import { ConfirmActionModal } from "@/components/common/ConfirmActionModal";
-import { useTheme } from '@/theme';
 import { useTranslation } from '@/i18n';
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { SimpleResponsiveTable } from "@/components/ui/ResponsiveTable";
 
 export default function Finance() {
-  const { isDark } = useTheme();
   const { t, translateCategory } = useTranslation();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "income" | "expense">("all");
@@ -73,15 +74,20 @@ export default function Finance() {
     return tItem.type === activeTab;
   });
 
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
   return (
-    <div className={isDark ? "min-h-screen bg-[#06090e] p-6 text-slate-100 space-y-6" : "min-h-screen bg-gray-50 p-6 text-gray-900 space-y-6"}>
+    <div className="min-h-screen space-y-6 bg-background p-6 text-foreground">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className={`text-[2.1rem] font-bold tracking-tight ${isDark ? "text-white" : "text-gray-900"}`}>
+          <h1 className="text-[2.1rem] font-bold tracking-tight text-foreground">
             {t('nav.finance')}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t('finance.subtitle')}
           </p>
         </div>
@@ -107,72 +113,59 @@ export default function Finance() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Jami daromad */}
-        <div className={isDark ? "min-h-36 rounded-lg border border-slate-800/80 bg-card p-4 shadow-sm" : "min-h-36 rounded-lg border border-gray-200 bg-white p-4 shadow-sm"}>
-          <div className="flex items-center justify-between">
-            <p className={`text-sm ${isDark ? "text-slate-400" : "text-slate-600"}`}>Jami daromad (kirim)</p>
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
-            isDark
-              ? "bg-[#092218] border border-emerald-900/40 text-emerald-400"
-              : "bg-emerald-50 border border-emerald-200 text-emerald-700"
-            }`}>
+        <div className="group min-h-40 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm font-medium text-muted-foreground">Jami daromad (kirim)</p>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-emerald-400">
               <ArrowDownLeft className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-3 min-w-0">
-            <p className={`whitespace-nowrap text-xl font-bold tracking-tight ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>{formatCurrency(totalIncome)}</p>
-            <span className={`mt-0.5 block text-xs ${isDark ? "text-slate-500" : "text-slate-600"}`}>
+          <div className="mt-5 min-w-0">
+            <p className="whitespace-nowrap text-xl font-semibold tracking-tight text-foreground tabular-nums sm:text-2xl">{formatCurrency(totalIncome)}</p>
+            <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
               {transactions.filter((tItem) => tItem.type === "income").length} ta amal
             </span>
           </div>
         </div>
 
         {/* Jami xarajat */}
-        <div className={isDark ? "min-h-36 rounded-lg border border-slate-800/80 bg-card p-4 shadow-sm" : "min-h-36 rounded-lg border border-gray-200 bg-white p-4 shadow-sm"}>
-          <div className="flex items-center justify-between">
-            <p className={`text-sm ${isDark ? "text-slate-400" : "text-slate-600"}`}>Jami xarajat (chiqim)</p>
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
-            isDark
-              ? "bg-[#261016] border border-rose-900/40 text-rose-400"
-              : "bg-rose-50 border border-rose-200 text-rose-700"
-            }`}>
+        <div className="group min-h-40 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm font-medium text-muted-foreground">Jami xarajat (chiqim)</p>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-red-400">
               <ArrowUpRight className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-3 min-w-0">
-            <p className={`whitespace-nowrap text-xl font-bold tracking-tight ${isDark ? "text-rose-400" : "text-rose-700"}`}>{formatCurrency(totalExpense)}</p>
-            <span className={`mt-0.5 block text-xs ${isDark ? "text-slate-500" : "text-slate-600"}`}>
+          <div className="mt-5 min-w-0">
+            <p className="whitespace-nowrap text-xl font-semibold tracking-tight text-foreground tabular-nums sm:text-2xl">{formatCurrency(totalExpense)}</p>
+            <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
               {transactions.filter((tItem) => tItem.type === "expense").length} ta amal
             </span>
           </div>
         </div>
 
         {/* Sof foyda */}
-        <div className={isDark ? "min-h-36 rounded-lg border border-slate-800/80 bg-card p-4 shadow-sm" : "min-h-36 rounded-lg border border-gray-200 bg-white p-4 shadow-sm"}>
-          <div className="flex items-center justify-between">
-            <p className={`text-sm ${isDark ? "text-slate-400" : "text-slate-600"}`}>{t('finance.netProfit')}</p>
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
-            netProfit >= 0
-              ? isDark
-                ? "bg-[#092218] border border-emerald-900/40 text-emerald-400"
-                : "bg-emerald-50 border border-emerald-200 text-emerald-700"
-              : isDark
-                ? "bg-[#261016] border border-rose-900/40 text-rose-400"
-                : "bg-rose-50 border border-rose-200 text-rose-700"
+        <div className="group min-h-40 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm font-medium text-muted-foreground">{t('finance.netProfit')}</p>
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-transform duration-200 group-hover:-translate-y-0.5 ${
+              netProfit >= 0
+                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400"
             }`}>
               <Wallet className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-3 min-w-0">
-            <p className={`whitespace-nowrap text-xl font-bold tracking-tight ${
-              netProfit >= 0
-                ? isDark ? "text-emerald-400" : "text-emerald-700"
-                : isDark ? "text-rose-400" : "text-rose-700"
-            }`}>
+          <div className="mt-5 min-w-0">
+            <p className="whitespace-nowrap text-xl font-semibold tracking-tight text-foreground tabular-nums sm:text-2xl">
               {netProfit < 0 ? `–${formatCurrency(Math.abs(netProfit))}` : formatCurrency(netProfit)}
             </p>
-            <span className={`mt-0.5 block text-xs ${isDark ? "text-slate-500" : "text-slate-600"}`}>
+            <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
               Kirim − chiqim
             </span>
           </div>
@@ -180,16 +173,16 @@ export default function Finance() {
       </div>
 
       {/* Tabs + Table Container */}
-      <div className={isDark ? "bg-[#0c1117] rounded-2xl border border-slate-800/80 shadow-sm overflow-hidden" : "bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"}>
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         {/* Filter Tabs */}
         <div className="p-4 sm:p-5">
-          <div className={`inline-flex items-center gap-1 p-1 rounded-xl ${isDark ? "bg-[#06090d] border border-slate-800/70" : "bg-gray-100 border border-gray-200"}`}>
+          <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
             <button
               onClick={() => setActiveTab("all")}
               className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 activeTab === "all"
-                  ? (isDark ? "bg-[#141b23] text-white shadow-sm border border-slate-700/50" : "bg-white text-gray-900 shadow-sm border border-gray-300")
-                  : (isDark ? "text-slate-400 hover:text-slate-200" : "text-gray-500 hover:text-gray-900")
+                  ? "border border-border bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t('finance.tabAll')} ({transactions.length})
@@ -198,8 +191,8 @@ export default function Finance() {
               onClick={() => setActiveTab("income")}
               className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 activeTab === "income"
-                  ? (isDark ? "bg-[#141b23] text-white shadow-sm border border-slate-700/50" : "bg-white text-gray-900 shadow-sm border border-gray-300")
-                  : (isDark ? "text-slate-400 hover:text-slate-200" : "text-gray-500 hover:text-gray-900")
+                  ? "border border-border bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t('finance.tabIncome')}
@@ -208,8 +201,8 @@ export default function Finance() {
               onClick={() => setActiveTab("expense")}
               className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 activeTab === "expense"
-                  ? (isDark ? "bg-[#141b23] text-white shadow-sm border border-slate-700/50" : "bg-white text-gray-900 shadow-sm border border-gray-300")
-                  : (isDark ? "text-slate-400 hover:text-slate-200" : "text-gray-500 hover:text-gray-900")
+                  ? "border border-border bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t('finance.tabExpense')}
@@ -217,76 +210,136 @@ export default function Finance() {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className={`text-left text-xs text-slate-400 font-medium ${isDark ? "border-b border-slate-800/80" : "border-b border-gray-200 bg-gray-50/50"}`}>
-                <th className="px-6 py-4 font-medium">№</th>
-                <th className="px-6 py-4 font-medium">{t('common.date')}</th>
-                <th className="px-6 py-4 font-medium">{t('common.type')}</th>
-                <th className="px-6 py-4 font-medium">{t('common.category')}</th>
-                <th className="px-6 py-4 font-medium">{t('common.description')}</th>
-                <th className="px-6 py-4 font-medium text-right">{t('common.amount')}</th>
-                <th className="px-6 py-4 font-medium text-center">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className={isDark ? "divide-y divide-slate-800/50" : "divide-y divide-gray-100"}>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-12 text-slate-500">
-                    {t('rooms.notFound')}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((row, idx) => (
-                  <tr
-                    key={row.id}
-                    className={isDark ? "hover:bg-slate-800/20 transition-colors" : "hover:bg-gray-50 transition-colors"}
-                  >
-                    <td className="px-6 py-4 text-slate-400 text-xs font-normal">{idx + 1}</td>
-                    <td className="px-6 py-4 text-slate-300 text-xs font-normal whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
-                        <span>{row.date}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium border ${
-                          row.type === "income"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                            : "border-rose-500/30 bg-rose-500/10 text-rose-400"
-                        }`}
-                      >
-                        {row.type === "income" ? "+ Kirim" : "– Chiqim"}
+        {/* Mobile Card View */}
+        <div className="md:hidden p-4 space-y-3">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-8 text-center text-muted-foreground">
+              <div className="text-4xl">📋</div>
+              <p className="font-medium">{t('rooms.notFound')}</p>
+            </div>
+          ) : (
+            filtered.map((row, idx) => (
+              <Card key={row.id} className="border-border bg-card">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">#{idx + 1}</span>
+                    <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+                      <span className={row.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                        {row.type === "income" ? "+" : "–"}
                       </span>
-                    </td>
-                    <td className={isDark ? "px-6 py-4 font-bold text-white text-sm" : "px-6 py-4 font-bold text-gray-900 text-sm"}>
-                      {translateCategory(row.category)}
-                    </td>
-                    <td className="px-6 py-4 text-slate-400 text-sm max-w-xs truncate">
-                      {row.description}
-                    </td>
-                    <td className="px-6 py-4 text-right font-medium text-sm whitespace-nowrap">
-                      <span className={row.type === "income" ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                        {row.type === "income" ? "+ " : "– "} {formatCurrency(row.amount)}
+                      {row.type === "income" ? t('status.income') : t('status.expense')}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <p className="text-muted-foreground">{t('common.date')}</p>
+                      <p className="font-medium text-foreground whitespace-nowrap">
+                        <Calendar className="w-3 h-3 inline text-muted-foreground shrink-0 mr-1" />
+                        {formatDate(row.date)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">{t('common.category')}</p>
+                      <p className="font-bold text-foreground">{translateCategory(row.category)}</p>
+                    </div>
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground">{t('common.description')}</p>
+                      <p className="font-medium text-foreground truncate">{row.description}</p>
+                    </div>
+                    <div className="col-span-2 flex items-center justify-between pt-2 border-t border-border/50">
+                      <span className="font-semibold text-foreground">
+                        <span className={row.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                          {row.type === "income" ? "+" : "–"}
+                        </span>{" "}
+                        {formatCurrency(row.amount)}
                       </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
                       <button
                         onClick={() => handleDelete(row.id)}
                         title={t('common.delete')}
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/20 transition cursor-pointer"
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block">
+          <SimpleResponsiveTable>
+            <table className="w-full text-sm min-w-[820px]">
+              <thead>
+                <tr className="border-b border-border bg-muted/50 text-left text-xs font-medium text-muted-foreground">
+                  <th className="px-6 py-4 font-medium">№</th>
+                  <th className="px-6 py-4 font-medium">{t('common.date')}</th>
+                  <th className="px-6 py-4 font-medium">{t('common.type')}</th>
+                  <th className="px-6 py-4 font-medium">{t('common.category')}</th>
+                  <th className="px-6 py-4 font-medium">{t('common.description')}</th>
+                  <th className="px-6 py-4 font-medium text-right">{t('common.amount')}</th>
+                  <th className="px-6 py-4 font-medium text-center">{t('common.actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-muted-foreground">
+                      {t('rooms.notFound')}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  filtered.map((row, idx) => (
+                    <tr
+                      key={row.id}
+                      className="transition-colors hover:bg-muted/50"
+                    >
+                      <td className="px-6 py-4 text-xs font-normal text-muted-foreground">{idx + 1}</td>
+                      <td className="whitespace-nowrap px-6 py-4 text-xs font-medium text-foreground">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <span>{formatDate(row.date)}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-full border border-border bg-muted px-3 py-0.5 text-xs font-medium text-muted-foreground">
+                          <span className={row.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                            {row.type === "income" ? "+" : "–"}
+                          </span>
+                          {row.type === "income" ? t('status.income') : t('status.expense')}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-semibold text-foreground">
+                        {translateCategory(row.category)}
+                      </td>
+                      <td className="max-w-xs truncate px-6 py-4 text-sm text-muted-foreground">
+                        {row.description}
+                      </td>
+                      <td className="px-6 py-4 text-right font-medium text-sm whitespace-nowrap">
+                        <span className="font-semibold text-foreground">
+                          <span className={row.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                            {row.type === "income" ? "+" : "–"}
+                          </span>{" "}
+                          {formatCurrency(row.amount)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <button
+                          onClick={() => handleDelete(row.id)}
+                          title={t('common.delete')}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </SimpleResponsiveTable>
         </div>
       </div>
 

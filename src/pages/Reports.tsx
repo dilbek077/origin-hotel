@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ArrowDownLeft,
   ArrowUpRight,
+  BarChart3,
 } from "lucide-react";
 import { StorageService } from "@/services/storage";
 import type { Transaction } from "@/types/finance";
@@ -28,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { SimpleResponsiveTable } from "@/components/ui/ResponsiveTable";
 import {
   Table,
   TableBody,
@@ -37,6 +39,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+} from "recharts";
 
 type DatePickerProps = {
   label: string;
@@ -276,6 +289,35 @@ function DatePicker({ label, value, onChange, isDark: _isDark, locale }: DatePic
   );
 }
 
+const DEMO_TRANSACTION_DATA: Omit<Transaction, "id" | "date">[] = [
+  { type: "income", category: "Xona haqi", description: "Namuna: 101-xona to‘lovi", amount: 2200000 },
+  { type: "income", category: "Ovqatlanish", description: "Namuna: restoran xizmati", amount: 850000 },
+  { type: "income", category: "Qo‘shimcha xizmatlar", description: "Namuna: transfer xizmati", amount: 320000 },
+  { type: "expense", category: "Ish haqi", description: "Namuna: xodimlar oyligi", amount: 1200000 },
+  { type: "expense", category: "Kommunal to‘lovlar", description: "Namuna: elektr va suv", amount: 320000 },
+  { type: "expense", category: "Material/xaridlar", description: "Namuna: xona jihozlari", amount: 180000 },
+];
+
+const createDemoTransactions = (fromDate: string, toDate: string): Transaction[] => {
+  const today = new Date().toISOString().slice(0, 10);
+  const rangeStart = fromDate || toDate || today;
+  const rangeEnd = toDate || fromDate || today;
+  const startTime = Date.parse(`${rangeStart}T00:00:00.000Z`);
+  const endTime = Date.parse(`${rangeEnd}T00:00:00.000Z`);
+  const validRange = Number.isFinite(startTime) && Number.isFinite(endTime) && startTime <= endTime;
+  const fallbackTime = Date.parse(`${today}T00:00:00.000Z`);
+  const safeStart = validRange ? startTime : fallbackTime;
+  const safeEnd = validRange ? endTime : fallbackTime;
+
+  return DEMO_TRANSACTION_DATA.map((transaction, index) => ({
+    ...transaction,
+    id: -(index + 1),
+    date: new Date(
+      safeStart + ((safeEnd - safeStart) * index) / (DEMO_TRANSACTION_DATA.length - 1),
+    ).toISOString().slice(0, 10),
+  }));
+};
+
 export default function Reports() {
   const { isDark } = useTheme();
   const { t, locale, translateCategory } = useTranslation();
@@ -320,11 +362,17 @@ export default function Reports() {
     return true;
   });
 
-  const periodIncome = filteredTransactions
+  const isValidDateRange = !fromDate || !toDate || fromDate <= toDate;
+  const isDemoData = filteredTransactions.length === 0 && isValidDateRange;
+  const reportTransactions = isDemoData
+    ? createDemoTransactions(fromDate, toDate)
+    : filteredTransactions;
+
+  const periodIncome = reportTransactions
     .filter((tx) => tx.type === "income")
     .reduce((sum, tx) => sum + tx.amount, 0);
 
-  const periodExpense = filteredTransactions
+  const periodExpense = reportTransactions
     .filter((tx) => tx.type === "expense")
     .reduce((sum, tx) => sum + tx.amount, 0);
 
@@ -337,18 +385,61 @@ export default function Reports() {
 
   // Category breakdown for Income & Expense
   const incomeByCategory: Record<string, number> = {};
-  filteredTransactions
+  reportTransactions
     .filter((tx) => tx.type === "income")
     .forEach((tx) => {
       incomeByCategory[tx.category] = (incomeByCategory[tx.category] || 0) + tx.amount;
     });
 
   const expenseByCategory: Record<string, number> = {};
-  filteredTransactions
+  reportTransactions
     .filter((tx) => tx.type === "expense")
     .forEach((tx) => {
       expenseByCategory[tx.category] = (expenseByCategory[tx.category] || 0) + tx.amount;
     });
+
+  // Chart data - Categories for bar chart
+  const chartCategories = [
+    "Xona haqi",
+    "Ovqatlanish",
+    "Qo‘shimcha xizmatlar",
+    "Ijara",
+    "Boshqa kirim",
+    "Ish haqi",
+    "Kommunal to‘lovlar",
+    "Material/xaridlar",
+    "Ta’mirlash",
+    "Boshqa chiqim",
+  ];
+
+  const categoryChartData = Array.from(new Set([
+    ...chartCategories,
+    ...Object.keys(incomeByCategory),
+    ...Object.keys(expenseByCategory),
+  ]))
+    .map((category) => ({
+      name: translateCategory(category),
+      kirim: incomeByCategory[category] || 0,
+      chiqim: expenseByCategory[category] || 0,
+    }))
+    .filter((category) => category.kirim > 0 || category.chiqim > 0);
+
+  // Daily trend data for line chart
+  const dailyTrendMap: Record<string, { income: number; expense: number }> = {};
+  reportTransactions.forEach((tx) => {
+    if (!dailyTrendMap[tx.date]) {
+      dailyTrendMap[tx.date] = { income: 0, expense: 0 };
+    }
+    if (tx.type === "income") {
+      dailyTrendMap[tx.date].income += tx.amount;
+    } else {
+      dailyTrendMap[tx.date].expense += tx.amount;
+    }
+  });
+
+  const dailyTrendData = Object.entries(dailyTrendMap)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, values]) => ({ date, ...values }));
 
   // Export CSV
   const handleExportCSV = () => {
@@ -366,6 +457,11 @@ export default function Reports() {
     link.download = `OriginHotel_Report_${fromDate}_${toDate}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   return (
@@ -404,6 +500,7 @@ export default function Reports() {
           <Button
             onClick={handleExportCSV}
             variant="outline"
+            disabled={isDemoData}
             className="h-[52px] gap-2 rounded-xl border-border bg-card font-semibold shadow-xs hover:bg-accent active:scale-95 transition"
           >
             <Download className="h-4 w-4" />
@@ -432,7 +529,7 @@ export default function Reports() {
               + {t('status.income')}
             </Badge>
             <span>
-              {filteredTransactions.filter(tx => tx.type === 'income').length} ta amal
+              {reportTransactions.filter(tx => tx.type === 'income').length} ta amal
             </span>
           </div>
         </div>
@@ -455,7 +552,7 @@ export default function Reports() {
               – {t('status.expense')}
             </Badge>
             <span>
-              {filteredTransactions.filter(tx => tx.type === 'expense').length} ta amal
+              {reportTransactions.filter(tx => tx.type === 'expense').length} ta amal
             </span>
           </div>
         </div>
@@ -505,6 +602,177 @@ export default function Reports() {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Income vs Expense Bar Chart */}
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/70 pb-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-semibold text-foreground">
+                {t('reports.incomeExpenseChart')}
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Kategoriya bo‘yicha kirim va chiqim taqqoslash
+            </CardDescription>
+            <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-sm bg-primary" />
+                {t('status.income')}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-sm bg-muted-foreground" />
+                {t('status.expense')}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {categoryChartData.length === 0 ? (
+              <div className="flex h-[300px] flex-col items-center justify-center gap-3 text-center">
+                <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <BarChart3 className="size-5" />
+                </span>
+                <p className="max-w-xs text-sm text-muted-foreground">{t('reports.noChartData')}</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={categoryChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    className="text-xs"
+                    tickLine={false}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  />
+                  <YAxis
+                    className="text-xs"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                    tickFormatter={val => formatCurrency(val).replace(/\s/g, '')}
+                    width={88}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
+                    contentStyle={{
+                      backgroundColor: "var(--popover)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
+                      color: "var(--popover-foreground)",
+                    }}
+                  />
+                  <Bar dataKey="kirim" fill="var(--primary)" name={t('status.income')} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="chiqim" fill="var(--muted-foreground)" name={t('status.expense')} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Daily Trend Line Chart */}
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/70 pb-4">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-semibold text-foreground">
+                {t('reports.dailyTrendChart')}
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Kunlik kirim va chiqim trendi
+            </CardDescription>
+            <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-xs bg-foreground" />
+                {t('status.income')}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-xs bg-zinc-300 dark:bg-zinc-700" />
+                {t('status.expense')}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {dailyTrendData.length === 0 ? (
+              <div className="flex h-[300px] flex-col items-center justify-center gap-3 text-center">
+                <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <TrendingUp className="size-5" />
+                </span>
+                <p className="max-w-xs text-sm text-muted-foreground">{t('reports.noChartData')}</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={dailyTrendData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                  <defs>
+                    <linearGradient id="reportsTrendArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    className="text-xs"
+                    tickLine={false}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                    tickFormatter={d => new Date(d).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' })}
+                  />
+                  <YAxis
+                    className="text-xs"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                    tickFormatter={val => formatCurrency(val).replace(/\s/g, '')}
+                    width={88}
+                  />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const data = payload[0].payload;
+                      return (
+                        <div className="rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md">
+                          <p className="mb-2 text-xs font-semibold text-foreground">
+                            {new Date(data.date).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' })}
+                          </p>
+                          <div className="space-y-1 text-xs">
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-xs bg-foreground" />
+                                {t('status.income')}:
+                              </span>
+                              <span className="font-semibold">{formatCurrency(data.income)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4 text-muted-foreground">
+                              <span className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-xs bg-zinc-400" />
+                                {t('status.expense')}:
+                              </span>
+                              <span className="font-semibold">{formatCurrency(data.expense)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Area
+                    type="bumpX"
+                    dataKey="income"
+                    stroke="var(--foreground)"
+                    fill="url(#reportsTrendArea)"
+                    name={t('status.income')}
+                    strokeWidth={2}
+                    dot={dailyTrendData.length === 1}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Categories Breakdown */}
@@ -601,7 +869,7 @@ export default function Reports() {
         <CardHeader className="border-b border-border/70 pb-4 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold text-foreground">
-              {t('reports.history')} ({filteredTransactions.length})
+              {t('reports.history')} ({reportTransactions.length})
             </CardTitle>
             <CardDescription className="text-xs mt-0.5">
               Tanlangan davr ichidagi barcha moliyaviy amallar
@@ -612,64 +880,118 @@ export default function Reports() {
           </Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b border-border/70 hover:bg-transparent">
-                <TableHead className="font-medium text-muted-foreground px-6">{t('common.date')}</TableHead>
-                <TableHead className="font-medium text-muted-foreground px-6">{t('common.type')}</TableHead>
-                <TableHead className="font-medium text-muted-foreground px-6">{t('common.category')}</TableHead>
-                <TableHead className="font-medium text-muted-foreground px-6">{t('common.description')}</TableHead>
-                <TableHead className="font-medium text-muted-foreground px-6 text-right">{t('common.amount')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTransactions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
-                    {t('rooms.notFound')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredTransactions.map((tx) => (
-                  <TableRow key={tx.id} className="border-b border-border/50 hover:bg-muted/40 transition-colors">
-                    <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar size={13} className="text-muted-foreground shrink-0" />
-                        <span>{tx.date}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
+
+          {/* Mobile Card View */}
+          <div className="md:hidden p-4 space-y-3">
+            {reportTransactions.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 py-8 text-center text-muted-foreground">
+                <div className="text-4xl">📋</div>
+                <p className="font-medium">{t('rooms.notFound')}</p>
+              </div>
+            ) : (
+              reportTransactions.map((tx) => (
+                <Card key={tx.id} className={`border-border/70 ${isDark ? "bg-slate-900/50" : "bg-white"}`}>
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center justify-between">
                       <Badge
                         variant="secondary"
-                        className="text-xs font-normal text-muted-foreground"
+                        className="border-border bg-muted text-xs font-normal text-foreground"
                       >
                         {tx.type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
                       </Badge>
+                      <span className="text-xs font-mono text-foreground">#{tx.id}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <p className="text-foreground">{t('common.date')}</p>
+                        <p className="font-medium whitespace-nowrap">
+                          <Calendar className="w-3 h-3 inline text-foreground shrink-0 mr-1" />
+                          {formatDate(tx.date)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-foreground">{t('common.category')}</p>
+                        <p className="font-semibold text-foreground">{translateCategory(tx.category)}</p>
+                      </div>
+                      <div className="col-span-2">
+                        <p className="text-foreground">{t('common.description')}</p>
+                        <p className="font-medium text-foreground truncate">{tx.description}</p>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between pt-2 border-t border-border/50">
+                        <span className={`font-semibold ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block">
+            <SimpleResponsiveTable>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-border/70 hover:bg-transparent">
+                    <TableHead className="font-medium text-foreground px-6">{t('common.date')}</TableHead>
+                    <TableHead className="font-medium text-foreground px-6">{t('common.type')}</TableHead>
+                    <TableHead className="font-medium text-foreground px-6">{t('common.category')}</TableHead>
+                    <TableHead className="font-medium text-foreground px-6">{t('common.description')}</TableHead>
+                    <TableHead className="font-medium text-foreground px-6 text-right">{t('common.amount')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reportTransactions.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                        {t('rooms.notFound')}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    reportTransactions.map((tx) => (
+                      <TableRow key={tx.id} className="border-b border-border/50 hover:bg-muted/40 transition-colors">
+                        <TableCell className="px-6 py-4 font-mono text-xs text-foreground whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar size={13} className="text-foreground shrink-0" />
+                            <span>{tx.date}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
+                          <Badge
+                            variant="secondary"
+                            className="text-xs font-normal text-foreground"
+                          >
+                            {tx.type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 font-semibold text-foreground text-sm">
+                          {translateCategory(tx.category)}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-xs text-foreground max-w-xs truncate">
+                          {tx.description}
+                        </TableCell>
+                        <TableCell className={`px-6 py-4 text-right font-semibold text-sm whitespace-nowrap ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+                <TableFooter className="border-t border-border bg-muted/30">
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={4} className="px-6 py-4 font-semibold text-foreground">
+                      {t('reports.periodNet')}
                     </TableCell>
-                    <TableCell className="px-6 py-4 font-semibold text-foreground text-sm">
-                      {translateCategory(tx.category)}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-xs text-muted-foreground max-w-xs truncate">
-                      {tx.description}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right font-semibold text-sm text-foreground whitespace-nowrap">
-                      {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}
+                    <TableCell className={`px-6 py-4 text-right font-bold text-sm ${periodNet > 0 ? "text-emerald-600 dark:text-emerald-400" : periodNet < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
+                      {periodNet < 0 ? `–${formatCurrency(Math.abs(periodNet))}` : `+${formatCurrency(periodNet)}`}
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-            <TableFooter className="border-t border-border bg-muted/30">
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="px-6 py-4 font-semibold text-foreground">
-                  {t('reports.periodNet')}
-                </TableCell>
-                <TableCell className="px-6 py-4 text-right font-bold text-sm text-foreground">
-                  {periodNet < 0 ? `–${formatCurrency(Math.abs(periodNet))}` : `+${formatCurrency(periodNet)}`}
-                </TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
+                </TableFooter>
+              </Table>
+            </SimpleResponsiveTable>
+          </div>
         </CardContent>
       </Card>
     </div>

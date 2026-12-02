@@ -51,6 +51,7 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'profile.accountEmail': { uz: 'Hisob emaili', ru: 'Электронная почта аккаунта', en: 'Account Email', fr: 'E-mail du compte', de: 'Konto-E-Mail' },
   'profile.bio': { uz: 'O‘zingiz haqingizda', ru: 'О себе', en: 'About you', fr: 'À propos de vous', de: 'Über Sie' },
   'profile.admin': { uz: 'Administrator', ru: 'Администратор', en: 'Administrator', fr: 'Administrateur', de: 'Administrator' },
+  'profile.manager': { uz: 'Menejer', ru: 'Менеджер', en: 'Manager', fr: 'Responsable', de: 'Manager' },
   'profile.staff': { uz: 'Xodim', ru: 'Сотрудник', en: 'Staff', fr: 'Personnel', de: 'Mitarbeiter' },
   'notifications.description': {
     uz: 'Tizim yangiliklari va eslatmalar shu yerda ko‘rinadi.',
@@ -185,7 +186,6 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'login.password': { uz: 'Parol', ru: 'Пароль', en: 'Password', fr: 'Mot de passe', de: 'Passwort' },
   'login.submit': { uz: 'Kirish', ru: 'Войти', en: 'Sign in', fr: 'Se connecter', de: 'Anmelden' },
   'login.demo': { uz: 'Demo hisoblar (Bosing va sinab ko‘ring):', ru: 'Демо-аккаунты (нажмите и попробуйте):', en: 'Demo accounts (Tap to try):', fr: 'Comptes de démonstration (appuyez pour tester) :', de: 'Demo-Konten (zum Testen antippen):' },
-  'login.demoHint': { uz: 'admin yoki staff', ru: 'admin или staff', en: 'admin or staff', fr: 'admin ou staff', de: 'admin oder staff' },
   'login.empty': { uz: "Iltimos, barcha maydonlarni to'ldiring.", ru: 'Пожалуйста, заполните все поля.', en: 'Please fill in all fields.', fr: 'Veuillez remplir tous les champs.', de: 'Bitte füllen Sie alle Felder aus.' },
   'login.invalid': { uz: "Login yoki parol noto'g'ri! (Pastdagi demo hisoblardan tanlang)", ru: 'Неверное имя пользователя или пароль! (Выберите один из демо-аккаунтов ниже)', en: 'Incorrect username or password! (Choose from the demo account below)', fr: 'Nom d’utilisateur ou mot de passe incorrect ! (Choisissez un compte de démonstration ci-dessous)', de: 'Falscher Benutzername oder Passwort! (Wählen Sie unten ein Demo-Konto aus)' },
   'login.showPassword': { uz: 'Parolni ko‘rsatish', ru: 'Показать пароль', en: 'Show password', fr: 'Afficher le mot de passe', de: 'Passwort anzeigen' },
@@ -297,6 +297,11 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'dashboard.duration': { uz: 'Muddat', ru: 'Период', en: 'Period', fr: 'Période', de: 'Zeitraum' },
   'dashboard.confirmCheckIn': { uz: 'Mehmonni ro‘yxatga olish (Check-in) va xonani Band qilishni tasdiqlaysizmi?', ru: 'Подтверждаете заселение гостя и занятость номера?', en: 'Confirm guest check-in and mark room as occupied?', fr: 'Confirmer l’arrivée du client et occuper la chambre ?', de: 'Check-in des Gastes bestätigen und Zimmer belegen?' },
   'dashboard.confirmCheckOut': { uz: 'Mehmonni chiqarish (Check-out) va xonani tozalashga o‘tkazishni tasdiqlaysizmi?', ru: 'Подтверждаете выезд гостя и отправку номера на уборку?', en: 'Confirm guest check-out and send room to cleaning?', fr: 'Confirmer le départ du client et nettoyer la chambre ?', de: 'Check-out des Gastes bestätigen und Zimmer reinigen?' },
+  'dashboard.noCheckIns': { uz: 'Bugun kutilayotgan mehmonlar yo‘q', ru: 'Сегодня не ожидается гостей на заезд', en: 'No check-ins expected today', fr: 'Aucune arrivée prévue aujourd’hui', de: 'Heute keine Anreisen erwartet' },
+  'dashboard.noCheckOuts': { uz: 'Bugun ketadigan mehmonlar yo‘q', ru: 'Сегодня не уезжает гостей', en: 'No check-outs expected today', fr: 'Aucun départ prévu aujourd’hui', de: 'Heute keine Abreisen erwartet' },
+  'dashboard.todaySchedule': { uz: 'Bugungi kelish-ketish jadvali', ru: 'Расписание заездов и выездов на сегодня', en: 'Today\'s Check-in/Check-out Schedule', fr: 'Planning des arrivées/départs du jour', de: 'Heutiger Check-in/Check-out Plan' },
+  'dashboard.fullSchedule': { uz: 'To‘liq kelish-ketish jadvali', ru: 'Полное расписание заездов и выездов', en: 'Full Schedule', fr: 'Planning complet', de: 'Vollständiger Plan' },
+  'dashboard.type': { uz: 'Turi', ru: 'Тип', en: 'Type', fr: 'Type', de: 'Art' },
 
   // Rooms Page
   'rooms.total': { uz: 'Jami {n} ta xona', ru: 'Всего {n} номеров', en: 'Total {n} rooms', fr: '{n} chambres au total', de: 'Insgesamt {n} Zimmer' },
@@ -332,6 +337,12 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'bookings.checkIn': { uz: 'Kirish sanasi', ru: 'Дата заезда', en: 'Check-in date', fr: 'Date d’arrivée', de: 'Anreisedatum' },
   'bookings.checkOut': { uz: 'Chiqish sanasi', ru: 'Дата выезда', en: 'Check-out date', fr: 'Date de départ', de: 'Abreisedatum' },
   'bookings.customPrice': { uz: 'Maxsus narx (ixtiyoriy, so‘m)', ru: 'Спеццена (необязательно, сум)', en: 'Custom price (optional, UZS)', fr: 'Prix personnalisé (facultatif, UZS)', de: 'Sonderpreis (optional, UZS)' },
+  'bookings.availabilityCalendar': { uz: 'Mavjudlik taqvimi', ru: 'Календарь доступности', en: 'Availability Calendar', fr: 'Calendrier de disponibilité', de: 'Verfügbarkeitskalender' },
+  'bookings.roomAvailable': { uz: 'Xona band qilinishi mumkin', ru: 'Номер доступен', en: 'Room Available', fr: 'Chambre disponible', de: 'Zimmer verfügbar' },
+  'bookings.roomNotAvailable': { uz: 'Xona band emas', ru: 'Номер недоступен', en: 'Room Not Available', fr: 'Chambre indisponible', de: 'Zimmer nicht verfügbar' },
+  'bookings.conflictWith': { uz: 'Quyidagilar bilan to‘qnashuv:', ru: 'Конфликт с:', en: 'Conflicts with:', fr: 'Conflits avec:', de: 'Konflikte mit:' },
+  'bookings.stayDays': { uz: 'Yashash kunlari', ru: 'Дни проживания', en: 'Stay days', fr: 'Jours de séjour', de: 'Übernachtungen' },
+  'bookings.freeDays': { uz: 'Bo‘sh kunlar', ru: 'Свободные дни', en: 'Free days', fr: 'Jours libres', de: 'Freie Tage' },
   'bookings.deleteConfirm': { uz: 'Haqiqatan ham bu bronni o‘chirmoqchimisiz?', ru: 'Вы уверены, что хотите удалить эту бронь?', en: 'Are you sure you want to delete this booking?', fr: 'Voulez-vous vraiment supprimer cette réservation ?', de: 'Möchten Sie diese Buchung wirklich löschen?' },
   'bookings.detailsTitle': { uz: 'Bron ma’lumotlari', ru: 'Информация о бронировании', en: 'Booking Details', fr: 'Détails de la réservation', de: 'Buchungsdetails' },
 
@@ -372,7 +383,9 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'reports.incomeBreakdown': { uz: 'Kirimlar tarkibi (Kategoriyalar bo‘yicha)', ru: 'Структура доходов по категориям', en: 'Income Breakdown by Category', fr: 'Répartition des revenus par catégorie', de: 'Einnahmenaufteilung nach Kategorie' },
   'reports.expenseBreakdown': { uz: 'Chiqimlar tarkibi (Kategoriyalar bo‘yicha)', ru: 'Структура расходов по категориям', en: 'Expense Breakdown by Category', fr: 'Répartition des dépenses par catégorie', de: 'Ausgabenaufteilung nach Kategorie' },
   'reports.history': { uz: 'Davrdagi barcha moliyaviy operatsiyalar', ru: 'Все финансовые операции за период', en: 'All financial operations for the period', fr: 'Toutes les opérations de la période', de: 'Alle Finanztransaktionen im Zeitraum' },
-
+  'reports.incomeExpenseChart': { uz: 'Kirim vs Chiqim', ru: 'Доходы vs Расходы', en: 'Income vs Expense', fr: 'Revenus vs Dépenses', de: 'Einnahmen vs Ausgaben' },
+  'reports.dailyTrendChart': { uz: 'Kunlik trend', ru: 'Ежедневный тренд', en: 'Daily Trend', fr: 'Tendance quotidienne', de: 'Täglicher Trend' },
+  'reports.noChartData': { uz: 'Tanlangan davrda ko‘rsatish uchun ma’lumot yo‘q.', ru: 'За выбранный период нет данных для отображения.', en: 'No data to display for the selected period.', fr: 'Aucune donnée à afficher pour la période sélectionnée.', de: 'Für den ausgewählten Zeitraum sind keine Daten vorhanden.' },
   // Settings Page
   'settings.subtitle': { uz: 'Mehmonxona va foydalanuvchi ma\'lumotlarini boshqarish', ru: 'Управление параметрами отеля и учетной записью', en: 'Manage hotel configuration and account credentials', fr: 'Gérer la configuration de l’hôtel et les informations de compte', de: 'Hotelkonfiguration und Kontodaten verwalten' },
   'settings.hotelInfo': { uz: 'Hotel Ma\'lumotlari', ru: 'Информация об отеле', en: 'Hotel Information', fr: 'Informations sur l’hôtel', de: 'Hotel-Informationen' },
@@ -388,6 +401,8 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'settings.newPassword': { uz: 'Yangi parol', ru: 'Новый пароль', en: 'New Password', fr: 'Nouveau mot de passe', de: 'Neues Passwort' },
   'settings.passwordHint': { uz: 'Kamida 8 ta belgi, raqam va harf', ru: 'Минимум 8 знаков, буквы и цифры', en: 'At least 8 characters, letters and numbers', fr: 'Au moins 8 caractères, lettres et chiffres', de: 'Mindestens 8 Zeichen, Buchstaben und Ziffern' },
   'settings.role': { uz: 'Lavozim', ru: 'Роль', en: 'Role', fr: 'Rôle', de: 'Rolle' },
+  'common.passwordMismatch': { uz: 'Parollar mos kelmayapti', ru: 'Пароли не совпадают', en: 'Passwords do not match', fr: 'Les mots de passe ne correspondent pas', de: 'Passwörter stimmen nicht überein' },
+  'common.required': { uz: 'Majburiy maydon', ru: 'Обязательное поле', en: 'Required field', fr: 'Champ obligatoire', de: 'Pflichtfeld' },
 };
 
 export function translateStatus(status: string, locale: LanguageCode): string {

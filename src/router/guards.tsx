@@ -18,7 +18,8 @@ export function RoleGuard({ allowedRoles }: { allowedRoles: string[] }) {
   const role = localStorage.getItem("role")?.toUpperCase() ?? ""
 
   if (!allowedRoles.includes(role)) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+    const home = role === "ADMIN" ? "/admin" : role === "MANAGER" ? "/manager" : role === "STAFF" ? "/staff" : "/login"
+    return <Navigate to={home} state={home === "/login" ? { from: location.pathname } : undefined} replace />
   }
 
   return <Outlet />

@@ -66,7 +66,7 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
           <div key={item.type} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-blue-100 bg-blue-50 text-blue-600 dark:border-blue-900/50 dark:bg-blue-500/10 dark:text-sky-300">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-muted text-foreground">
                   <Icon className="h-3.5 w-3.5" />
                 </div>
                 <span className="font-medium text-foreground">{item.label}</span>
@@ -78,7 +78,7 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
                 </span>
               </div>
             </div>
-            <Progress value={item.percent} className="h-1.5 bg-muted" indicatorClassName="bg-blue-600 dark:bg-sky-400" />
+            <Progress value={item.percent} className="h-1.5 bg-muted" indicatorClassName="bg-foreground" />
           </div>
         );
       })}

@@ -21,15 +21,21 @@ import { LANGUAGES, useTranslation } from '@/i18n';
 import { MOCK_USERS, authenticateMockUser, storeUserSession, type MockUser } from '@/services/mockAuth';
 import { BookingStateService } from '@/services/bookingState';
 import { useTheme } from '@/theme';
+import { useToast } from '@/hooks/useToast';
 
 const HERO_IMAGE = '/origin-hotel-hero.jpg';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { success: toastSuccess, error: toastError } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => {
+    const saved = localStorage.getItem('remember_user');
+    return saved === 'true';
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
@@ -41,6 +47,13 @@ export default function LoginPage() {
 
   const pendingBooking = BookingStateService.getPendingBooking();
   const fromBooking = Boolean(location.state?.fromBooking || pendingBooking);
+
+  useEffect(() => {
+    if (rememberMe) {
+      const savedUsername = localStorage.getItem('saved_username');
+      if (savedUsername) setUsername(savedUsername);
+    }
+  }, [rememberMe]);
 
   const closeLanguageMenu = useCallback(() => {
     if (languageMenuTimer.current !== null) return;
@@ -83,7 +96,9 @@ export default function LoginPage() {
     setError('');
 
     if (!username.trim() || !password.trim()) {
-      setError(t('login.empty'));
+      const msg = t('login.empty');
+      setError(msg);
+      toastError(msg);
       return;
     }
 
@@ -92,11 +107,23 @@ export default function LoginPage() {
       const user = authenticateMockUser(username, password);
 
       if (!user) {
-        setError(t('login.invalid'));
+        const msg = t('login.invalid');
+        setError(msg);
+        toastError(msg);
         return;
       }
 
+      if (rememberMe) {
+        localStorage.setItem('remember_user', 'true');
+        localStorage.setItem('saved_username', username.trim());
+      } else {
+        localStorage.removeItem('remember_user');
+        localStorage.removeItem('saved_username');
+      }
+
       storeUserSession(user);
+
+      toastSuccess(t('login.welcome'), `${user.name} (${user.roleName})`);
 
       if (user.role === 'GUEST' || fromBooking) {
         navigate('/', { replace: true, state: { resumeBooking: true } });
@@ -104,7 +131,9 @@ export default function LoginPage() {
         navigate(getPostLoginPath(user.role, location.state?.from), { replace: true });
       }
     } catch {
-      setError('Tizimga kirishda xatolik yuz berdi. Qayta urinib ko‘ring.');
+      const msg = 'Tizimga kirishda xatolik yuz berdi. Qayta urinib ko\'ring.';
+      setError(msg);
+      toastError(msg);
     } finally {
       setLoading(false);
     }
@@ -298,7 +327,7 @@ export default function LoginPage() {
                     autoComplete="username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    placeholder={t('login.demoHint')}
+                    placeholder={t('login.username')}
                     aria-invalid={Boolean(error)}
                     className={inputClass}
                   />
@@ -335,6 +364,28 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#c8a15a] focus:ring-[#c8a15a]"
+                  />
+                  <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    Eslab qolish
+                  </span>
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className={`text-sm font-medium underline-offset-2 hover:underline ${
+                    isDark ? 'text-[#c8a15a]' : 'text-[#a77b32]'
+                  }`}
+                >
+                  Parolni unutdingizmi?
+                </Link>
               </div>
 
               {error && (

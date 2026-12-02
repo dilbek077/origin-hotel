@@ -18,7 +18,7 @@ export default function MainLayout() {
   }, [mobileMenuOpen]);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="app-shell flex h-screen w-full overflow-hidden bg-background text-foreground">
       <Sidebar
         mobileMenuOpen={mobileMenuOpen}
         onNavigate={() => setMobileMenuOpen(false)}
@@ -28,7 +28,7 @@ export default function MainLayout() {
       <div className="flex h-full min-h-0 flex-1 min-w-0 flex-col">
         <Header onOpenMenu={() => setMobileMenuOpen(true)} />
 
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/20">
+        <main className="app-content min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/20">
           <Outlet />
         </main>
       </div>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Link, useNavigate } from 'react-router-dom';
@@ -15,6 +16,10 @@ export default function LocationPage() {
   const navigate = useNavigate();
 
   const dark = themeIsDark;
+
+  useEffect(() => {
+    document.title = "Joylashuv — Origin Hotel Qarshi";
+  }, []);
 
   const handleBack = () => {
     navigate(-1);
