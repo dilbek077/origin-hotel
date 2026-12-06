@@ -10,6 +10,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n';
+import { normalizeRole, useAuthStore } from '@/store/authStore';
 
 interface SidebarProps {
   mobileMenuOpen: boolean;
@@ -24,7 +25,8 @@ interface NavItem {
 }
 
 export default function Sidebar({ mobileMenuOpen, onNavigate, onClose }: SidebarProps) {
-  const role = localStorage.getItem('role') ?? 'STAFF';
+  const userRole = useAuthStore((s) => s.user?.role);
+  const role = normalizeRole(userRole) || 'RECEPTIONIST';
   const { t } = useTranslation();
   const isAdmin = role === 'ADMIN';
   const isManager = role === 'MANAGER';

@@ -23,6 +23,8 @@ import {
   readProfileSettings,
   saveProfileSettings,
 } from '@/services/profileSettings';
+import { useProfile, useUpdateProfile } from '@/hooks/api';
+import { getUserDisplayName, normalizeRole, useAuthStore } from '@/store/authStore';
 
 const SECURITY_PREFERENCES_KEY = 'origin_profile_security_preferences';
 
@@ -80,16 +82,48 @@ function getCurrentBrowser(t: (key: string) => string): string {
 export default function Profile() {
   const { t, locale } = useTranslation();
   const toast = useToast();
-  const [profile, setProfile] = useState(readProfileSettings);
+  const authUser = useAuthStore((s) => s.user);
+  const { data: apiProfile } = useProfile();
+  const updateProfileMutation = useUpdateProfile();
+  const currentUser = apiProfile ?? authUser;
+
+  const [draftProfile, setDraftProfile] = useState<Partial<ReturnType<typeof readProfileSettings>>>({});
+  const storedProfile = readProfileSettings();
+  const profile = {
+    fullName: draftProfile.fullName ?? (getUserDisplayName(currentUser) || storedProfile.fullName),
+    phone: draftProfile.phone ?? (currentUser?.phone ?? storedProfile.phone),
+    email: draftProfile.email ?? (currentUser?.email ?? storedProfile.email),
+    bio: draftProfile.bio ?? storedProfile.bio,
+    avatar: draftProfile.avatar ?? storedProfile.avatar,
+  };
+  const setProfile = (
+    updater:
+      | typeof profile
+      | ((prev: typeof profile) => typeof profile),
+  ) => {
+    setDraftProfile((prevDraft) => {
+      const base = {
+        fullName: prevDraft.fullName ?? (getUserDisplayName(currentUser) || storedProfile.fullName),
+        phone: prevDraft.phone ?? (currentUser?.phone ?? storedProfile.phone),
+        email: prevDraft.email ?? (currentUser?.email ?? storedProfile.email),
+        bio: prevDraft.bio ?? storedProfile.bio,
+        avatar: prevDraft.avatar ?? storedProfile.avatar,
+      };
+      return typeof updater === 'function' ? updater(base) : updater;
+    });
+  };
+
   const [security, setSecurity] = useState(readSecurityPreferences);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [passwordFields, setPasswordFields] = useState({ current: '', next: '', confirm: '' });
-  const role = localStorage.getItem('role') ?? 'STAFF';
-  const roleLabel = role === 'ADMIN'
-    ? t('profile.admin')
-    : role === 'MANAGER'
-      ? t('profile.manager')
-      : t('profile.staff');
+
+  const role = normalizeRole(currentUser?.role) || 'RECEPTIONIST';
+  const roleLabel = currentUser?.role_display ||
+    (role === 'ADMIN'
+      ? t('profile.admin')
+      : role === 'MANAGER'
+        ? t('profile.manager')
+        : t('profile.staff'));
   const [firstName = '', ...familyNameParts] = profile.fullName.trim().split(/\s+/);
   const familyName = familyNameParts.join(' ');
   const initials = profile.fullName
@@ -141,10 +175,19 @@ export default function Profile() {
     reader.readAsDataURL(file);
   };
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (updateProfileMutation.isPending) return;
     const savedProfile = { ...profile, fullName: profile.fullName.trim() };
+    const [given = '', ...rest] = savedProfile.fullName.split(/\s+/);
+    const surname = rest.join(' ');
     try {
+      await updateProfileMutation.mutateAsync({
+        first_name: given,
+        last_name: surname,
+        email: savedProfile.email.trim() || undefined,
+        phone: savedProfile.phone.trim() || null,
+      });
       saveProfileSettings(savedProfile);
       localStorage.setItem(
         getAccountScopedStorageKey(SECURITY_PREFERENCES_KEY),
@@ -152,12 +195,9 @@ export default function Profile() {
       );
       setProfile(savedProfile);
       setSaveSuccess(true);
-      toast.success(`${t('nav.profile')} ${t('common.saved')}`);
       window.setTimeout(() => setSaveSuccess(false), 2500);
-    } catch (error) {
-      console.error('Profil sozlamalarini saqlab bo‘lmadi:', error);
+    } catch {
       setSaveSuccess(false);
-      toast.error(t('profile.saveError'));
     }
   };
 

@@ -14,17 +14,23 @@ import {
   Sun,
   User,
 } from 'lucide-react';
-import { registerMockUser, storeUserSession } from '@/services/mockAuth';
 import { BookingStateService } from '@/services/bookingState';
 import { useTheme } from '@/theme';
 import { LANGUAGES, useTranslation } from '@/i18n';
+import { useRegister } from '@/hooks/api';
+import { extractApiErrorMessage } from '@/lib/axios';
+import { useToast } from '@/hooks/useToast';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
   const { t, locale, setLocale } = useTranslation();
+  const { error: toastError } = useToast();
+  const registerMutation = useRegister();
 
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('+998 ');
@@ -55,6 +61,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || registerMutation.isPending) return;
     setError('');
 
     const cleanFirst = firstName.trim();
@@ -89,30 +96,28 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const res = registerMockUser({
-        firstName: cleanFirst,
-        lastName: cleanLast,
-        phone,
+      const derivedUsername =
+        username.trim() || `guest_${phoneDigits.slice(-6)}`;
+
+      await registerMutation.mutateAsync({
+        username: derivedUsername,
+        email: email.trim() || undefined,
+        first_name: cleanFirst,
+        last_name: cleanLast,
+        phone: phone.trim(),
         password,
+        password_confirm: confirmPassword,
       });
-
-      if (!res.success || !res.user) {
-        setError(res.error === 'Ushbu telefon raqami allaqachon ro‘yxatdan o‘tgan.'
-          ? t('register.phoneExists')
-          : res.error || t('register.failed'));
-        setLoading(false);
-        return;
-      }
-
-      storeUserSession(res.user);
 
       if (fromBooking) {
         navigate('/', { replace: true, state: { resumeBooking: true } });
       } else {
         navigate('/', { replace: true });
       }
-    } catch {
-      setError(t('register.unexpected'));
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, t('register.unexpected'));
+      setError(msg);
+      toastError(msg);
       setLoading(false);
     }
   };
@@ -292,6 +297,47 @@ export default function RegisterPage() {
                     placeholder="+998 90 123 45 67"
                     className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm font-medium tracking-wide text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
+                  />
+                </div>
+              </div>
+
+              {/* Username & Email */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="reg-username"
+                    className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
+                  >
+                    Username
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      id="reg-username"
+                      type="text"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="jasur_01"
+                      className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="reg-email"
+                    className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
+                  >
+                    Email
+                  </label>
+                  <input
+                    id="reg-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="jasur@mail.uz"
+                    className="h-12 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                   />
                 </div>
               </div>

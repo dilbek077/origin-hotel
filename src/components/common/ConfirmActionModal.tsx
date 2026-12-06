@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import Modal from "@/components/common/Modal";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ interface ConfirmActionModalProps {
   cancelLabel: string;
   confirmLabel: string;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 export function ConfirmActionModal({
@@ -21,6 +22,18 @@ export function ConfirmActionModal({
   onClose,
   onConfirm,
 }: ConfirmActionModalProps) {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleConfirm = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onConfirm();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
       <div className="space-y-5">
@@ -34,6 +47,7 @@ export function ConfirmActionModal({
             variant="outline"
             className="min-w-24"
             onClick={onClose}
+            disabled={submitting}
           >
             {cancelLabel}
           </Button>
@@ -41,7 +55,8 @@ export function ConfirmActionModal({
             type="button"
             variant="destructive"
             className="min-w-24"
-            onClick={onConfirm}
+            onClick={handleConfirm}
+            disabled={submitting}
           >
             {confirmLabel}
           </Button>

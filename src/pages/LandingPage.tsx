@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Car, ChevronDown, ChevronLeft, ChevronRight, Clock, Hotel, LogOut, Menu, Sun, Moon, UserRound, Wifi, X } from "lucide-react";
 import { useTheme } from "@/theme";
 import { LANGUAGES, useTranslation } from "@/i18n";
-import { StorageService } from "@/services/storage";
-import { isUserAuthenticated, getStoredCurrentUser, logoutUser } from "@/services/mockAuth";
 import { BookingStateService } from "@/services/bookingState";
-import { BookingApiService } from "@/services/bookingApi";
+import { usePublicRooms, useCreateGuest, useCreateBooking, useLogout } from "@/hooks/api";
+import { useAuthStore, getUserDisplayName, normalizeRole } from "@/store/authStore";
+import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS, toNumeric } from "@/lib/mappers";
+import { extractApiErrorMessage } from "@/lib/axios";
+import { useToast } from "@/hooks/useToast";
 import { AuthRequiredModal } from "@/components/bookings/AuthRequiredModal";
-import type { Room } from "@/types/room";
+import type { RoomTypeEnum } from "@/types/api";
 
 type FacilityKey = "wifi" | "parking" | "transfer" | "reception" | "spa" | "breakfast" | "security" | "meeting";
 
@@ -206,7 +208,7 @@ const formatDateDisplay = (v: string, locale: string) => {
 
 export default function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
-  const { t, locale, setLocale, translateStatus, translateRoomType } = useTranslation();
+  const { t, locale, setLocale, translateRoomType } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const guestLabel = (value: string) => {
@@ -216,7 +218,23 @@ export default function LandingPage() {
     if (value === "4 kishi") return t("landing.public.fourGuests");
     return value;
   };
-  const [currentUser, setCurrentUser] = useState(() => getStoredCurrentUser());
+  const authUser = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const logoutMutation = useLogout();
+  const { error: toastError } = useToast();
+  const createGuestMutation = useCreateGuest();
+  const createBookingMutation = useCreateBooking();
+  const { data: rooms = [] } = usePublicRooms();
+
+  const currentUser = isAuthenticated && authUser
+    ? {
+        id: String(authUser.id),
+        name: getUserDisplayName(authUser),
+        username: authUser.username,
+        role: normalizeRole(authUser.role) || authUser.role,
+        phone: authUser.phone ?? undefined,
+      }
+    : null;
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -224,37 +242,11 @@ export default function LandingPage() {
     document.title = t("landing.public.title");
   }, [t]);
 
-  useEffect(() => {
-    const syncAuth = () => setCurrentUser(getStoredCurrentUser());
-    syncAuth();
-    window.addEventListener("origin-hotel-auth-change", syncAuth);
-    window.addEventListener("storage", syncAuth);
-    return () => {
-      window.removeEventListener("origin-hotel-auth-change", syncAuth);
-      window.removeEventListener("storage", syncAuth);
-    };
-  }, []);
-
-  // Admin paneldagi xonalarni storage dan yuklash va o'zgarishlarni real-time kuzatish
-  const [rooms, setRooms] = useState<Room[]>(() => StorageService.getRooms());
   const [showAllRooms, setShowAllRooms] = useState(false);
   const [isSmallScreen, setIsSmallScreen] = useState(false);
   const landingRef = useRef<HTMLDivElement>(null);
   const roomsTrackRef = useRef<HTMLDivElement>(null);
   const [roomScrollState, setRoomScrollState] = useState({ canPrevious: false, canNext: false });
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      setRooms([...StorageService.getRooms()]);
-    };
-    handleUpdate();
-    window.addEventListener("origin-hotel-storage-change", handleUpdate);
-    window.addEventListener("storage", handleUpdate);
-    return () => {
-      window.removeEventListener("origin-hotel-storage-change", handleUpdate);
-      window.removeEventListener("storage", handleUpdate);
-    };
-  }, []);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 560px)");
@@ -317,12 +309,19 @@ export default function LandingPage() {
   const [checkOut, setCheckOut] = useState<string>(() => isoDate(new Date(Date.now() + 3 * 864e5)));
   const [guests, setGuests] = useState<string>("2 kishi");
 
-  // Har bir admin xonasi landing sahifada alohida ko‘rsatiladi
+  // Har bir backend xonasi landing sahifada alohida ko'rsatiladi
   const displayRooms: DisplayRoomItem[] = useMemo(() => {
+    const typeMap: Record<RoomTypeEnum, string> = {
+      single: "Standart",
+      double: "Deluxe",
+      lux: "Suite",
+      family: "President",
+    };
+
     return rooms.map((room) => {
-      const typeName = room.type;
+      const typeName = typeMap[room.room_type] ?? "Standart";
       const meta = ROOM_TYPE_METADATA[typeName] || {
-        name: typeName,
+        name: ROOM_TYPE_LABELS[room.room_type] ?? typeName,
         desc: "",
         defaultPrice: 400000,
         chips: ["Wi-Fi", "Qulay sharoit"],
@@ -332,39 +331,35 @@ export default function LandingPage() {
         colorB: "#64748b",
       };
 
-      const rawCapacity = room.capacity || "2 kishilik";
-      const capacityMatch = rawCapacity.match(/^(\d+)\s*kishilik$/i);
-      const capacity = capacityMatch
-        ? t("landing.capacity").replace("{n}", capacityMatch[1])
-        : rawCapacity;
+      const capacity = t("landing.capacity").replace("{n}", String(room.capacity || 2));
       const translateRoomLabel = (label: string) =>
         ROOM_LABEL_KEYS[label] ? t(ROOM_LABEL_KEYS[label]) : label;
       const chips = [capacity, ...meta.chips.map(translateRoomLabel)];
       const descKey = ROOM_DESCRIPTION_KEYS[typeName];
-      const translatedType = translateRoomType(typeName);
+      const translatedType = ROOM_TYPE_LABELS[room.room_type] ?? translateRoomType(typeName);
 
       return {
         id: room.id,
-        roomNumber: room.number,
+        roomNumber: room.room_number,
         name: translatedType,
         type: typeName,
         desc: descKey
           ? t(descKey)
           : t("landing.public.defaultRoomDesc").replace("{type}", translatedType),
-        price: room.pricePerNight,
+        price: toNumeric(room.price),
         capacity,
         chips,
         amenities: meta.amenities.map(translateRoomLabel),
         tag: ROOM_TAG_KEYS[meta.tag] ? t(ROOM_TAG_KEYS[meta.tag]) : meta.tag,
         colorA: meta.colorA,
         colorB: meta.colorB,
-        imageUrl: room.imageUrl,
-        isAvailable: room.status === "Bo'sh",
-        isCleaning: room.status === "Tozalashda",
-        availabilityLabel: translateStatus(room.status),
+        imageUrl: undefined,
+        isAvailable: room.status === "available",
+        isCleaning: room.status === "cleaning",
+        availabilityLabel: ROOM_STATUS_LABELS[room.status] ?? room.status,
       };
     });
-  }, [rooms, checkIn, checkOut, t, translateRoomType, translateStatus]);
+  }, [rooms, t, translateRoomType]);
   const roomPreviewCount = isSmallScreen ? 2 : 3;
   const visibleRooms = showAllRooms ? displayRooms : displayRooms.slice(0, roomPreviewCount);
 
@@ -479,7 +474,7 @@ export default function LandingPage() {
   const handleOpenBooking = (roomId: number) => {
     const targetRoom = displayRooms.find((room) => room.id === roomId) || null;
 
-    if (!isUserAuthenticated()) {
+    if (!isAuthenticated) {
       const pendingData = {
         roomId,
         roomName: targetRoom ? `#${targetRoom.roomNumber} · ${targetRoom.name}` : undefined,
@@ -499,9 +494,8 @@ export default function LandingPage() {
       return;
     }
 
-    const current = getStoredCurrentUser();
-    if (current?.name && !guestName) setGuestName(current.name);
-    if (current?.phone && guestPhone === "+998 ") setGuestPhone(current.phone);
+    if (currentUser?.name && !guestName) setGuestName(currentUser.name);
+    if (currentUser?.phone && guestPhone === "+998 ") setGuestPhone(currentUser.phone);
 
     setSelectedRoomId(roomId);
     setSelectedExtras({});
@@ -528,7 +522,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (!location.state?.resumeBooking) return;
-    if (!isUserAuthenticated()) return;
+    if (!isAuthenticated) return;
 
     const pending = BookingStateService.getPendingBooking();
     if (!pending) return;
@@ -543,12 +537,11 @@ export default function LandingPage() {
     setFormError("");
     setModalOpen(true);
 
-    const currentUser = getStoredCurrentUser();
     if (currentUser?.name) setGuestName(currentUser.name);
     if (currentUser?.phone) setGuestPhone(currentUser.phone);
 
     BookingStateService.clearPendingBooking();
-  }, [location.state]);
+  }, [location.state, isAuthenticated, currentUser?.name, currentUser?.phone]);
 
   const handleOpenRoomDetails = (room: DisplayRoomItem) => {
     setDetailsRoom(room);
@@ -612,35 +605,31 @@ export default function LandingPage() {
     setFormError("");
 
     try {
-      const res = await BookingApiService.createBooking({
-        roomId: selectedRoom.id,
-        checkIn,
-        checkOut,
-        guestName: trimmedName,
-        guestPhone: guestPhone.trim(),
-        guestPassport: cleanPassport,
-        guestAddress: cleanAddress,
-        price: calculateTotal,
-        nights: nightsCount,
-        payMethod,
-        notes: `${t("landing.public.onlineBooking")} (${payMethod === "card" ? t("landing.public.payByCard") : t("landing.public.hotelPayment")})`,
+      const createdGuest = await createGuestMutation.mutateAsync({
+        full_name: trimmedName,
+        phone: guestPhone.trim(),
+        passport_number: cleanPassport || "N/A",
+        notes: `${t("landing.public.onlineBooking")} (${payMethod === "card" ? t("landing.public.payByCard") : t("landing.public.hotelPayment")}) · ${cleanAddress}`,
       });
 
-      if (!res.success) {
-        if (res.status === 401) {
-          setModalOpen(false);
-          setAuthModalOpen(true);
-          return;
-        }
-        setFormError(res.error || t("landing.public.bookingError"));
-        return;
-      }
+      const guestCountNum = Number.parseInt(guests, 10) || 1;
+      const createdBooking = await createBookingMutation.mutateAsync({
+        guest: createdGuest.id,
+        room: selectedRoom.id,
+        check_in_date: checkIn,
+        check_out_date: checkOut,
+        number_of_guests: guestCountNum,
+        status: "pending",
+        payment_status: payMethod === "card" ? "paid" : "unpaid",
+      });
 
-      setBookingCode(res.bookingCode || "OG-" + Math.floor(10000 + Math.random() * 89999));
+      setBookingCode(createdBooking.booking_reference || `OG-${createdBooking.id}`);
       BookingStateService.clearPendingBooking();
       setModalStep(1);
-    } catch {
-      setFormError(t("landing.public.bookingError"));
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, t("landing.public.bookingError"));
+      setFormError(msg);
+      toastError(msg);
     } finally {
       setBookingLoading(false);
     }
@@ -728,9 +717,8 @@ export default function LandingPage() {
                       role="menuitem"
                       className="account-logout"
                       onClick={() => {
-                        logoutUser();
+                        logoutMutation.mutate();
                         setAccountMenuOpen(false);
-                        setCurrentUser(null);
                       }}
                     >
                       <LogOut size={15} />

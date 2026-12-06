@@ -18,10 +18,12 @@ import {
   UserRound,
 } from 'lucide-react';
 import { LANGUAGES, useTranslation } from '@/i18n';
-import { MOCK_USERS, authenticateMockUser, storeUserSession, type MockUser } from '@/services/mockAuth';
 import { BookingStateService } from '@/services/bookingState';
 import { useTheme } from '@/theme';
 import { useToast } from '@/hooks/useToast';
+import { useLogin } from '@/hooks/api';
+import { extractApiErrorMessage } from '@/lib/axios';
+import { getUserDisplayName, normalizeRole } from '@/store/authStore';
 
 const HERO_IMAGE = '/origin-hotel-hero.jpg';
 
@@ -44,6 +46,7 @@ export default function LoginPage() {
   const languageMenuTimer = useRef<number | null>(null);
   const { t, locale, setLocale } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
+  const loginMutation = useLogin();
 
   const pendingBooking = BookingStateService.getPendingBooking();
   const fromBooking = Boolean(location.state?.fromBooking || pendingBooking);
@@ -85,14 +88,9 @@ export default function LoginPage() {
     if (languageMenuTimer.current !== null) window.clearTimeout(languageMenuTimer.current);
   }, []);
 
-  const fillCredentials = (user: MockUser) => {
-    setUsername(user.username);
-    setPassword(user.password);
-    setError('');
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading || loginMutation.isPending) return;
     setError('');
 
     if (!username.trim() || !password.trim()) {
@@ -104,14 +102,10 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const user = authenticateMockUser(username, password);
-
-      if (!user) {
-        const msg = t('login.invalid');
-        setError(msg);
-        toastError(msg);
-        return;
-      }
+      const { user } = await loginMutation.mutateAsync({
+        username: username.trim(),
+        password,
+      });
 
       if (rememberMe) {
         localStorage.setItem('remember_user', 'true');
@@ -121,23 +115,22 @@ export default function LoginPage() {
         localStorage.removeItem('saved_username');
       }
 
-      storeUserSession(user);
+      const displayName = getUserDisplayName(user);
+      toastSuccess(t('login.welcome'), `${displayName} (${user.role_display || user.role})`);
 
-      toastSuccess(t('login.welcome'), `${user.name} (${user.roleName})`);
-
-      if (user.role === 'GUEST') {
+      const role = normalizeRole(user.role);
+      if (role === 'GUEST') {
         navigate(
-          fromBooking ? '/' : getPostLoginPath(user.role, location.state?.from),
+          fromBooking ? '/' : getPostLoginPath(role, location.state?.from),
           fromBooking ? { replace: true, state: { resumeBooking: true } } : { replace: true },
         );
       } else {
         BookingStateService.clearPendingBooking();
-        navigate(getPostLoginPath(user.role, location.state?.from), { replace: true });
+        navigate(getPostLoginPath(role || user.role, location.state?.from), { replace: true });
       }
-    } catch {
-      const msg = t('login.failed');
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, t('login.invalid'));
       setError(msg);
-      toastError(msg);
     } finally {
       setLoading(false);
     }
@@ -423,37 +416,6 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <details className={`mt-6 border-t pt-4 ${
-              isDark ? 'border-slate-800' : 'border-slate-100'
-            }`}>
-              <summary className={`cursor-pointer list-none text-center text-xs ${
-                isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
-              }`}>
-                {t('login.demo')}
-              </summary>
-              <div className="mt-3 space-y-2">
-                {MOCK_USERS.map((user) => (
-                  <button
-                    key={user.id}
-                    type="button"
-                    onClick={() => fillCredentials(user)}
-                    className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
-                      isDark
-                        ? 'border-slate-700 text-slate-200 hover:border-[#c8a15a] hover:bg-[#c8a15a]/10'
-                        : 'border-slate-200 text-slate-700 hover:border-[#c8a15a] hover:bg-[#c8a15a]/10'
-                    }`}
-                  >
-                    <span>
-                      <span className="block font-medium">{user.name}</span>
-                      <span className="mt-0.5 block text-slate-500">
-                        @{user.username} · {user.roleName}
-                      </span>
-                    </span>
-                    <span className="font-medium text-[#a77b32] dark:text-[#d6b36a]">{t('login.submit')}</span>
-                  </button>
-                ))}
-              </div>
-            </details>
           </div>
 
           <p className={`mt-6 text-center text-xs ${

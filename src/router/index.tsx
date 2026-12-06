@@ -173,9 +173,9 @@ const router = createBrowserRouter([
         ],
       },
 
-      // Xodim (Staff) — cheklangan sahifalar
+      // Xodim (Staff / Receptionist) — cheklangan sahifalar
       {
-        element: <RoleGuard allowedRoles={["STAFF"]} />,
+        element: <RoleGuard allowedRoles={["RECEPTIONIST", "STAFF"]} />,
         children: [
           {
             element: <MainLayout />,

@@ -27,6 +27,8 @@ import {
   type HotelNotification,
 } from '@/services/notificationSettings';
 import { PROFILE_SETTINGS_CHANGED, readProfileSettings } from '@/services/profileSettings';
+import { getUserDisplayName, normalizeRole, useAuthStore } from '@/store/authStore';
+import { useLogout } from '@/hooks/api';
 
 const PAGE_TITLES: Record<string, string> = {
   '/admin': 'nav.dashboard',
@@ -105,9 +107,11 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const navigate = useNavigate();
   const { t, locale, setLocale, translateStatus, translateRoomType, translateCategory } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
-  const [username, setUsername] = useState(() => localStorage.getItem('username') ?? t('common.user'));
+  const user = useAuthStore((s) => s.user);
+  const logoutMutation = useLogout();
+  const displayName = getUserDisplayName(user) || t('common.user');
   const [avatar, setAvatar] = useState(() => readProfileSettings().avatar);
-  const firstLetter = username.charAt(0).toUpperCase();
+  const firstLetter = displayName.charAt(0).toUpperCase();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
@@ -119,7 +123,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const notificationsTimer = useRef<number | null>(null);
   const [hotelNotifications, setHotelNotifications] = useState<HotelNotification[]>(readHotelNotifications);
-  const role = localStorage.getItem('role') ?? 'STAFF';
+  const role = normalizeRole(user?.role) || 'RECEPTIONIST';
   const profilePath = role === 'ADMIN'
     ? '/admin/profil'
     : role === 'MANAGER'
@@ -128,16 +132,13 @@ export default function Header({ onOpenMenu }: HeaderProps) {
 
   useEffect(() => {
     const refreshProfile = () => {
-      setUsername(localStorage.getItem('username') ?? t('common.user'));
       setAvatar(readProfileSettings().avatar);
     };
     window.addEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
-    window.addEventListener('origin-hotel-auth-change', refreshProfile);
     return () => {
       window.removeEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
-      window.removeEventListener('origin-hotel-auth-change', refreshProfile);
     };
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -282,8 +283,8 @@ export default function Header({ onOpenMenu }: HeaderProps) {
     return item.message;
   };
 
-  const handleLogout = () => {
-    ['token', 'role', 'username'].forEach((key) => localStorage.removeItem(key));
+  const handleLogout = async () => {
+    await logoutMutation.mutateAsync();
     navigate('/login', { replace: true });
   };
 
@@ -545,13 +546,14 @@ export default function Header({ onOpenMenu }: HeaderProps) {
               )}
             </div>
             <div className="hidden flex-col leading-tight sm:flex">
-              <span className="text-xs font-semibold text-foreground">{username}</span>
+              <span className="text-xs font-semibold text-foreground">{displayName}</span>
               <span className="text-[11px] text-muted-foreground capitalize">
-                {localStorage.getItem('role') === 'ADMIN'
-                  ? t('profile.admin')
-                  : localStorage.getItem('role') === 'MANAGER'
-                    ? t('profile.manager')
-                    : t('profile.staff')}
+                {user?.role_display ||
+                  (role === 'ADMIN'
+                    ? t('profile.admin')
+                    : role === 'MANAGER'
+                      ? t('profile.manager')
+                      : t('profile.staff'))}
               </span>
             </div>
           </button>

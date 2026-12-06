@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useMemo } from "react";
+﻿import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarDays,
@@ -29,11 +29,19 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Room } from "@/types/room";
-import type { Booking } from "@/types/booking";
-import type { Guest } from "@/types/guest";
-import type { Transaction } from "@/types/finance";
-import { StorageService } from "@/services/storage";
+import type { BookingCreateRequest, GuestCreateRequest } from "@/types/api";
+import { toNumeric } from "@/lib/mappers";
+import {
+  useBookings,
+  useCreateBooking,
+  useCreateGuest,
+  useFinanceTransactions,
+  useGuests,
+  useRooms,
+  useUpdateBooking,
+  useUpdateGuest,
+} from "@/hooks/api";
+import { normalizeRole, useAuthStore } from "@/store/authStore";
 import { OverviewChart } from "@/components/dashboard/OverviewChart";
 import { RecentBookings } from "@/components/dashboard/RecentBookings";
 import { TopRoomTypes } from "@/components/dashboard/TopRoomTypes";
@@ -71,45 +79,43 @@ const dateKey = (date: Date) => {
 
 export default function Dashboard() {
   const { t, locale, translateStatus } = useTranslation();
-  const [rooms, setRooms] = useState<Room[]>(() => StorageService.getRooms());
-  const [bookings, setBookings] = useState<Booking[]>(() => StorageService.getBookings());
-  const [guests, setGuests] = useState<Guest[]>(() => StorageService.getGuests());
-  const [transactions, setTransactions] = useState<Transaction[]>(() => StorageService.getTransactions());
+  const userRole = useAuthStore((s) => s.user?.role);
+  const role = normalizeRole(userRole) || "RECEPTIONIST";
+  const hasFinanceAccess = role === "ADMIN" || role === "MANAGER";
+
+  const { data: rooms = [] } = useRooms();
+  const { data: bookings = [] } = useBookings();
+  const { data: guests = [] } = useGuests();
+  const { data: transactions = [] } = useFinanceTransactions();
+  const createBooking = useCreateBooking();
+  const updateBooking = useUpdateBooking();
+  const createGuest = useCreateGuest();
+  const updateGuest = useUpdateGuest();
+
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [guestModalOpen, setGuestModalOpen] = useState(false);
-
-  useEffect(() => {
-    const handleStorageChange = () => {
-      setRooms(StorageService.getRooms());
-      setBookings(StorageService.getBookings());
-      setGuests(StorageService.getGuests());
-      setTransactions(StorageService.getTransactions());
-    };
-    window.addEventListener("origin-hotel-storage-change", handleStorageChange);
-    return () => window.removeEventListener("origin-hotel-storage-change", handleStorageChange);
-  }, []);
 
   const todayStr = dateKey(new Date());
   const thisMonthPrefix = todayStr.slice(0, 7);
   const totalRooms = rooms.length;
-  const occupiedRooms = rooms.filter((room) => room.status === "Band").length;
-  const vacantRooms = rooms.filter((room) => room.status === "Bo'sh").length;
-  const cleaningRooms = rooms.filter((room) => room.status === "Tozalashda").length;
-  const maintenanceRooms = rooms.filter((room) => room.status === "Ta'mirda").length;
+  const occupiedRooms = rooms.filter((room) => room.status === "booked").length;
+  const vacantRooms = rooms.filter((room) => room.status === "available").length;
+  const cleaningRooms = rooms.filter((room) => room.status === "cleaning").length;
+  const maintenanceRooms = rooms.filter((room) => room.status === "maintenance").length;
   const occupancyPercent = totalRooms ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
 
-  const todayCheckIns = bookings.filter((booking) => booking.checkIn === todayStr).length;
-  const todayCheckOuts = bookings.filter((booking) => booking.checkOut === todayStr).length;
-  const monthBookings = bookings.filter((booking) => booking.checkIn.startsWith(thisMonthPrefix)).length;
+  const todayCheckIns = bookings.filter((booking) => booking.check_in_date === todayStr).length;
+  const todayCheckOuts = bookings.filter((booking) => booking.check_out_date === todayStr).length;
+  const monthBookings = bookings.filter((booking) => booking.check_in_date.startsWith(thisMonthPrefix)).length;
 
   const totalIncome = useMemo(() => {
+    if (!hasFinanceAccess) return 0;
     return transactions
-      .filter((transaction) => transaction.type === "income")
-      .reduce((sum, transaction) => sum + transaction.amount, 0);
-  }, [transactions]);
+      .filter((transaction) => transaction.transaction_type === "income")
+      .reduce((sum, transaction) => sum + toNumeric(transaction.amount), 0);
+  }, [transactions, hasFinanceAccess]);
 
-  const role = localStorage.getItem("role");
-  const dashboardPath = role === "STAFF" ? "/staff" : role === "MANAGER" ? "/manager" : "/admin";
+  const dashboardPath = role === "RECEPTIONIST" ? "/staff" : role === "MANAGER" ? "/manager" : "/admin";
 
   const roomStatuses = [
     { label: translateStatus("Band"), count: occupiedRooms, color: "#2563eb", dot: "bg-blue-600" },
@@ -137,18 +143,20 @@ export default function Dashboard() {
     URL.revokeObjectURL(url);
   };
 
-  const handleSaveBooking = (data: Omit<Booking, "id"> | Booking) => {
-    if ("id" in data) return StorageService.updateBooking(data);
-    return StorageService.addBooking(data);
+  const handleSaveBooking = async (data: BookingCreateRequest, editId?: number) => {
+    if (editId) {
+      await updateBooking.mutateAsync({ id: editId, data });
+    } else {
+      await createBooking.mutateAsync(data);
+    }
   };
 
-  const handleSaveGuest = (guestData: Omit<Guest, "id"> | Guest) => {
-    if ("id" in guestData) {
-      StorageService.updateGuest(guestData);
+  const handleSaveGuest = async (guestData: GuestCreateRequest, editId?: number) => {
+    if (editId) {
+      await updateGuest.mutateAsync({ id: editId, data: guestData });
     } else {
-      StorageService.addGuest(guestData);
+      await createGuest.mutateAsync(guestData);
     }
-    return true;
   };
 
   return (
@@ -421,6 +429,7 @@ export default function Dashboard() {
         onSave={handleSaveBooking}
         rooms={rooms}
         guests={guests}
+        bookings={bookings}
       />
 
       <GuestModal

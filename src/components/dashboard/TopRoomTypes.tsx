@@ -1,59 +1,53 @@
 import { BedDouble, Sparkles, Building, Crown, type LucideIcon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import type { Booking } from "@/types/booking";
-import type { Room } from "@/types/room";
+import type { ApiBooking, ApiRoom, RoomTypeEnum } from "@/types/api";
+import { ROOM_TYPE_LABELS, toNumeric } from "@/lib/mappers";
 import { useTranslation } from "@/i18n";
 
 interface TopRoomTypesProps {
-  rooms: Room[];
-  bookings: Booking[];
+  rooms: ApiRoom[];
+  bookings: ApiBooking[];
 }
 
 export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
-  const { t, locale, translateRoomType } = useTranslation();
-  const categoryConfig: Record<string, { labelKey: string; icon: LucideIcon }> = {
-    Standard: { labelKey: "dashboard.standardRooms", icon: BedDouble },
-    Standart: { labelKey: "dashboard.standardRooms", icon: BedDouble },
-    Deluxe: { labelKey: "dashboard.deluxeRooms", icon: Sparkles },
-    Lyuks: { labelKey: "dashboard.deluxeRooms", icon: Sparkles },
-    Suite: { labelKey: "dashboard.suiteRooms", icon: Crown },
-    Family: { labelKey: "dashboard.familyRooms", icon: Building },
-    Oilaviy: { labelKey: "dashboard.familyRooms", icon: Building },
+  const { t, locale } = useTranslation();
+  const categoryConfig: Record<RoomTypeEnum, { icon: LucideIcon }> = {
+    single: { icon: BedDouble },
+    double: { icon: Sparkles },
+    lux: { icon: Crown },
+    family: { icon: Building },
   };
 
   const totalBookingsCount = bookings.length || 1;
-  const categoriesMap = new Map<string, { count: number; revenue: number }>();
+  const categoriesMap = new Map<RoomTypeEnum, { count: number; revenue: number }>();
 
-  [...new Set(rooms.map((room) => room.type))].forEach((type) => {
-    categoriesMap.set(type, { count: 0, revenue: 0 });
+  rooms.forEach((room) => {
+    if (!categoriesMap.has(room.room_type)) {
+      categoriesMap.set(room.room_type, { count: 0, revenue: 0 });
+    }
   });
 
   bookings.forEach((b) => {
-    const room = rooms.find((r) => r.id === b.roomId);
-    const type = room?.type || "Standart";
-    const current = categoriesMap.get(type) || { count: 0, revenue: 0 };
+    const room = rooms.find((r) => r.id === b.room);
+    const type: RoomTypeEnum = b.room_details?.room_type ?? room?.room_type ?? "single";
+    const current = categoriesMap.get(type) ?? { count: 0, revenue: 0 };
     categoriesMap.set(type, {
       count: current.count + 1,
-      revenue: current.revenue + (b.price || 0),
+      revenue: current.revenue + toNumeric(b.total_amount),
     });
   });
 
   const categories = Array.from(categoriesMap.entries())
     .map(([type, data]) => {
-      const cfg = categoryConfig[type] || {
-        labelKey: "",
-        icon: BedDouble,
-      };
-      const count = data.count;
-      const revenue = data.revenue;
-      const percent = Math.min(100, Math.round((count / totalBookingsCount) * 100));
+      const cfg = categoryConfig[type] ?? { icon: BedDouble };
+      const percent = Math.min(100, Math.round((data.count / totalBookingsCount) * 100));
 
       return {
         type,
-        label: cfg.labelKey ? t(cfg.labelKey) : t("dashboard.roomCategory").replace("{type}", translateRoomType(type)),
+        label: ROOM_TYPE_LABELS[type] ?? type,
         Icon: cfg.icon,
-        count,
-        revenue,
+        count: data.count,
+        revenue: data.revenue,
         percent,
       };
     })
@@ -74,7 +68,9 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
                 <span className="font-medium text-foreground">{item.label}</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="text-muted-foreground">{t("dashboard.bookingsCount").replace("{n}", String(item.count))}</span>
+                <span className="text-muted-foreground">
+                  {t("dashboard.bookingsCount").replace("{n}", String(item.count))}
+                </span>
                 <span className="font-semibold text-foreground">
                   {item.revenue.toLocaleString(locale)} {t("common.currency")}
                 </span>

@@ -1,26 +1,52 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom"
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { PageLoading } from "@/components/common/PageStatus";
+import { normalizeRole, useAuthStore } from "@/store/authStore";
 
 // Token bor-yo'qligini tekshiradi
 export function AuthGuard() {
-  const location = useLocation()
-  const token = localStorage.getItem("token")
+  const location = useLocation();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
 
-  if (!token) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  if (!accessToken) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
-  return <Outlet />
+  if (!isHydrated) {
+    return <PageLoading message="Sessiya tekshirilmoqda..." />;
+  }
+
+  return <Outlet />;
 }
 
 // Foydalanuvchi roli to'g'ri kelishini tekshiradi
 export function RoleGuard({ allowedRoles }: { allowedRoles: string[] }) {
-  const location = useLocation()
-  const role = localStorage.getItem("role")?.toUpperCase() ?? ""
+  const location = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const normalizedRole = normalizeRole(user?.role);
 
-  if (!allowedRoles.includes(role)) {
-    const home = role === "ADMIN" ? "/admin" : role === "MANAGER" ? "/manager" : role === "STAFF" ? "/staff" : "/login"
-    return <Navigate to={home} state={home === "/login" ? { from: location.pathname } : undefined} replace />
+  const normalizedAllowed = allowedRoles.map((r) => normalizeRole(r) || r.toUpperCase());
+
+  if (!normalizedRole || !normalizedAllowed.includes(normalizedRole)) {
+    const home =
+      normalizedRole === "ADMIN"
+        ? "/admin"
+        : normalizedRole === "MANAGER"
+          ? "/manager"
+          : normalizedRole === "RECEPTIONIST"
+            ? "/staff"
+            : normalizedRole === "GUEST"
+              ? "/"
+              : "/login";
+
+    return (
+      <Navigate
+        to={home}
+        state={home === "/login" ? { from: location.pathname } : undefined}
+        replace
+      />
+    );
   }
 
-  return <Outlet />
+  return <Outlet />;
 }

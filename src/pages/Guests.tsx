@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Download,
   Eye,
@@ -10,8 +10,14 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import type { Guest } from "@/types/guest";
-import { StorageService } from "@/services/storage";
+import type { ApiGuest, GuestCreateRequest } from "@/types/api";
+import { formatShortDate } from "@/lib/mappers";
+import {
+  useCreateGuest,
+  useDeleteGuest,
+  useGuests,
+  useUpdateGuest,
+} from "@/hooks/api";
 import GuestModal from "@/components/guests/GuestModal";
 import Modal from "@/components/common/Modal";
 import { ConfirmActionModal } from "@/components/common/ConfirmActionModal";
@@ -24,17 +30,16 @@ import { useTranslation } from "@/i18n";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
-function downloadGuestsCsv(guests: Guest[], headers: string[]) {
-  const quote = (value: string | undefined) => `"${(value ?? "").replaceAll('"', '""')}"`;
+function downloadGuestsCsv(guests: ApiGuest[], headers: string[]) {
+  const quote = (value: string | null | undefined) => `"${(value ?? "").replaceAll('"', '""')}"`;
   const rows = [
     headers,
     ...guests.map((guest) => [
-      guest.fullName,
-      guest.phone,
-      guest.passport,
-      guest.address ?? "",
-      guest.lastVisit ?? "",
-      guest.notes,
+      guest.full_name,
+      guest.phone ?? "",
+      guest.passport_number,
+      formatShortDate(guest.updated_at),
+      guest.notes ?? "",
     ]),
   ];
   const csv = `\uFEFF${rows.map((row) => row.map(quote).join(",")).join("\r\n")}`;
@@ -49,39 +54,41 @@ function downloadGuestsCsv(guests: Guest[], headers: string[]) {
 export default function Guests() {
   const { isDark } = useTheme();
   const { t } = useTranslation();
-  const [guests, setGuests] = useState<Guest[]>(() => StorageService.getGuests());
   const [search, setSearch] = useState("");
+  const { data: guests = [], isLoading } = useGuests(
+    search.trim() ? { search: search.trim() } : undefined,
+  );
+  const createGuest = useCreateGuest();
+  const updateGuest = useUpdateGuest();
+  const deleteGuest = useDeleteGuest();
+
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
-  const [viewGuest, setViewGuest] = useState<Guest | null>(null);
+  const [editingGuest, setEditingGuest] = useState<ApiGuest | null>(null);
+  const [viewGuest, setViewGuest] = useState<ApiGuest | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
     ids: number[];
     description: string;
   } | null>(null);
   const [today] = useState(() => new Date());
 
-  useEffect(() => {
-    const handleStorageChange = () => setGuests(StorageService.getGuests());
-    window.addEventListener("origin-hotel-storage-change", handleStorageChange);
-    return () => window.removeEventListener("origin-hotel-storage-change", handleStorageChange);
-  }, []);
-
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     if (!query) return guests;
     return guests.filter((guest) =>
-      [guest.fullName, guest.phone, guest.passport, guest.address, guest.notes]
-        .some((value) => value?.toLocaleLowerCase().includes(query)),
+      [guest.full_name, guest.phone, guest.passport_number, guest.notes].some((value) =>
+        value?.toLocaleLowerCase().includes(query),
+      ),
     );
   }, [guests, search]);
+
   const selectedGuests = guests.filter((guest) => selectedIds.includes(guest.id));
-  const allVisibleSelected = filtered.length > 0 && filtered.every((guest) => selectedIds.includes(guest.id));
-  const passportCount = guests.filter((guest) => guest.passport.trim()).length;
-  const phoneCount = guests.filter((guest) => guest.phone.trim()).length;
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((guest) => selectedIds.includes(guest.id));
+  const passportCount = guests.filter((guest) => guest.passport_number?.trim()).length;
+  const phoneCount = guests.filter((guest) => guest.phone?.trim()).length;
   const recentCount = guests.filter((guest) => {
-    if (!guest.lastVisit) return false;
-    const visit = new Date(`${guest.lastVisit}T00:00:00`);
+    const visit = new Date(guest.created_at);
     const age = today.getTime() - visit.getTime();
     return Number.isFinite(age) && age >= 0 && age <= 30 * DAY_IN_MS;
   }).length;
@@ -91,17 +98,17 @@ export default function Guests() {
     setModalOpen(true);
   };
 
-  const handleOpenEdit = (guest: Guest) => {
+  const handleOpenEdit = (guest: ApiGuest) => {
     setEditingGuest(guest);
     setModalOpen(true);
   };
 
-  const handleSave = (guestData: Omit<Guest, "id"> | Guest) => {
-    if ("id" in guestData) {
-      return StorageService.updateGuest(guestData);
+  const handleSave = async (guestData: GuestCreateRequest, editId?: number) => {
+    if (editId) {
+      await updateGuest.mutateAsync({ id: editId, data: guestData });
+    } else {
+      await createGuest.mutateAsync(guestData);
     }
-    StorageService.addGuest(guestData);
-    return true;
   };
 
   const toggleGuest = (id: number) => {
@@ -120,10 +127,10 @@ export default function Guests() {
     });
   };
 
-  const handleDelete = (guest: Guest) => {
+  const handleDelete = (guest: ApiGuest) => {
     setDeleteConfirmation({
       ids: [guest.id],
-      description: `${guest.fullName} — ${t("guests.deleteConfirm")}`,
+      description: `${guest.full_name} — ${t("guests.deleteConfirm")}`,
     });
   };
 
@@ -135,9 +142,9 @@ export default function Guests() {
     });
   };
 
-  const confirmDeleteGuests = () => {
+  const confirmDeleteGuests = async () => {
     if (!deleteConfirmation) return;
-    deleteConfirmation.ids.forEach((id) => StorageService.deleteGuest(id));
+    await Promise.all(deleteConfirmation.ids.map((id) => deleteGuest.mutateAsync(id)));
     setSelectedIds((current) =>
       current.filter((id) => !deleteConfirmation.ids.includes(id)),
     );
@@ -211,9 +218,15 @@ export default function Guests() {
               type="button"
               variant="outline"
               className="gap-2 border-primary/25 text-primary hover:bg-primary/5 hover:text-primary"
-              onClick={() => downloadGuestsCsv(selectedGuests.length ? selectedGuests : filtered, [
-                t("guests.name"), t("common.phone"), t("guests.passport"), t("common.address"), t("guests.lastVisit"), t("common.notes"),
-              ])}
+              onClick={() =>
+                downloadGuestsCsv(selectedGuests.length ? selectedGuests : filtered, [
+                  t("guests.name"),
+                  t("common.phone"),
+                  t("guests.passport"),
+                  t("guests.lastVisit"),
+                  t("common.notes"),
+                ])
+              }
               disabled={!filtered.length}
             >
               <Download className="h-4 w-4" />
@@ -223,7 +236,11 @@ export default function Guests() {
         </CardHeader>
 
         <div className="divide-y divide-border/50 md:hidden">
-          {filtered.length === 0 ? (
+          {isLoading ? (
+            <div className="px-4 py-12 text-center text-sm text-muted-foreground">
+              Mehmonlar yuklanmoqda...
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
               <Users className="h-8 w-8 opacity-50" />
               <p className="font-medium">{search ? t("rooms.notFound") : t("guests.none")}</p>
@@ -232,7 +249,7 @@ export default function Guests() {
           ) : (
             filtered.map((guest) => {
               const selected = selectedIds.includes(guest.id);
-              const initials = guest.fullName
+              const initials = guest.full_name
                 .split(/\s+/)
                 .slice(0, 2)
                 .map((part) => part[0])
@@ -249,7 +266,7 @@ export default function Guests() {
                       type="checkbox"
                       checked={selected}
                       onChange={() => toggleGuest(guest.id)}
-                      aria-label={t("guests.selectGuest").replace("{name}", guest.fullName)}
+                      aria-label={t("guests.selectGuest").replace("{name}", guest.full_name)}
                       className="mt-3 h-4 w-4 shrink-0 cursor-pointer accent-primary"
                     />
                     <Avatar className="h-10 w-10 shrink-0 border border-primary/10">
@@ -258,17 +275,19 @@ export default function Guests() {
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{guest.fullName}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{guest.address || t("guests.addressMissing")}</p>
+                      <p className="truncate text-sm font-semibold">{guest.full_name}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {guest.notes || `#${guest.id}`}
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5">
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.fullName)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.full_name)}>
                         <Eye className="h-4 w-4" />
                       </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.fullName)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.full_name)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.fullName)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.full_name)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -280,11 +299,11 @@ export default function Guests() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-muted-foreground">{t("guests.passport")}</p>
-                      <p className="mt-1 truncate font-mono font-medium">{guest.passport || "—"}</p>
+                      <p className="mt-1 truncate font-mono font-medium">{guest.passport_number || "—"}</p>
                     </div>
                     <div className="col-span-2">
                       <p className="text-muted-foreground">{t("guests.lastVisit")}</p>
-                      <p className="mt-1 font-medium">{guest.lastVisit || "—"}</p>
+                      <p className="mt-1 font-medium">{formatShortDate(guest.updated_at)}</p>
                     </div>
                   </div>
                 </article>
@@ -309,12 +328,18 @@ export default function Guests() {
                 <th className="px-4 py-3">{t("guests.name")}</th>
                 <th className="px-4 py-3">{t("common.phone")}</th>
                 <th className="px-4 py-3">{t("guests.passport")}</th>
-                <th className="px-4 py-3">{t("guests.lastVisit")}</th>
+                <th className="px-4 py-3">Ro'yxatdan o'tgan</th>
                 <th className="px-4 py-3">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-14 text-center text-muted-foreground">
+                    Mehmonlar yuklanmoqda...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-14 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2 text-muted-foreground">
@@ -337,7 +362,7 @@ export default function Guests() {
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleGuest(guest.id)}
-                          aria-label={t("guests.selectGuest").replace("{name}", guest.fullName)}
+                          aria-label={t("guests.selectGuest").replace("{name}", guest.full_name)}
                           className="h-4 w-4 cursor-pointer accent-primary"
                         />
                       </td>
@@ -345,12 +370,14 @@ export default function Guests() {
                         <div className="flex min-w-56 items-center gap-3">
                           <Avatar className="h-10 w-10 border border-primary/10">
                             <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-                              {guest.fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+                              {guest.full_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold">{guest.fullName}</p>
-                            {guest.address && <p className="mt-0.5 max-w-52 truncate text-xs text-muted-foreground">{guest.address}</p>}
+                            <p className="truncate font-semibold">{guest.full_name}</p>
+                            {guest.notes && (
+                              <p className="mt-0.5 max-w-52 truncate text-xs text-muted-foreground">{guest.notes}</p>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -358,22 +385,24 @@ export default function Guests() {
                         {guest.phone || "—"}
                       </td>
                       <td className="px-4 py-3.5">
-                        {guest.passport ? (
-                          <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{guest.passport}</span>
-                        ) : <span className="text-muted-foreground">—</span>}
+                        {guest.passport_number ? (
+                          <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{guest.passport_number}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
-                        {guest.lastVisit || "—"}
+                        {formatShortDate(guest.created_at)}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.fullName)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.full_name)}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.fullName)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.full_name)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.fullName)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.full_name)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -398,9 +427,15 @@ export default function Guests() {
                 size="sm"
                 variant="outline"
                 className="gap-1.5"
-                onClick={() => downloadGuestsCsv(selectedGuests, [
-                  t("guests.name"), t("common.phone"), t("guests.passport"), t("common.address"), t("guests.lastVisit"), t("common.notes"),
-                ])}
+                onClick={() =>
+                  downloadGuestsCsv(selectedGuests, [
+                    t("guests.name"),
+                    t("common.phone"),
+                    t("guests.passport"),
+                    t("guests.lastVisit"),
+                    t("common.notes"),
+                  ])
+                }
               >
                 <Download className="h-3.5 w-3.5" />
                 {t("guests.export")}
@@ -438,8 +473,12 @@ export default function Guests() {
           <div className="space-y-4">
             <div className="space-y-3 rounded-xl bg-muted/40 p-4 text-sm">
               <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">ID</span>
+                <span className="font-mono">#{viewGuest.id}</span>
+              </div>
+              <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">{t("guests.name")}</span>
-                <span className="text-right font-semibold">{viewGuest.fullName}</span>
+                <span className="text-right font-semibold">{viewGuest.full_name}</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">{t("common.phone")}</span>
@@ -447,11 +486,15 @@ export default function Guests() {
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">{t("guests.passport")}</span>
-                <span className="font-mono">{viewGuest.passport || "—"}</span>
+                <span className="font-mono">{viewGuest.passport_number || "—"}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">{t("common.address")}</span>
-                <span className="text-right">{viewGuest.address || "—"}</span>
+                <span className="text-muted-foreground">Yaratilgan</span>
+                <span className="text-right">{formatShortDate(viewGuest.created_at)}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">Yangilangan</span>
+                <span className="text-right">{formatShortDate(viewGuest.updated_at)}</span>
               </div>
               <div className="border-t border-border pt-3">
                 <span className="text-muted-foreground">{t("common.notes")}</span>

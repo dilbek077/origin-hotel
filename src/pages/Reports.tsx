@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
   TrendingUp,
@@ -13,10 +13,9 @@ import {
   ArrowUpRight,
   BarChart3,
 } from "lucide-react";
-import { StorageService } from "@/services/storage";
-import type { Transaction } from "@/types/finance";
-import type { Room } from "@/types/room";
-import { translateFinanceDescription, type LanguageCode } from "@/i18n";
+import { toNumeric } from "@/lib/mappers";
+import { useFinanceTransactions, useRooms } from "@/hooks/api";
+import { type LanguageCode } from "@/i18n";
 import { useTheme } from '@/theme';
 import { useTranslation } from '@/i18n';
 import {
@@ -289,40 +288,11 @@ function DatePicker({ label, value, onChange, isDark: _isDark, locale }: DatePic
   );
 }
 
-const DEMO_TRANSACTION_DATA: Omit<Transaction, "id" | "date">[] = [
-  { type: "income", category: "Xona haqi", description: "Namuna: 101-xona to‘lovi", amount: 2200000 },
-  { type: "income", category: "Ovqatlanish", description: "Namuna: restoran xizmati", amount: 850000 },
-  { type: "income", category: "Qo‘shimcha xizmatlar", description: "Namuna: transfer xizmati", amount: 320000 },
-  { type: "expense", category: "Ish haqi", description: "Namuna: xodimlar oyligi", amount: 1200000 },
-  { type: "expense", category: "Kommunal to‘lovlar", description: "Namuna: elektr va suv", amount: 320000 },
-  { type: "expense", category: "Material/xaridlar", description: "Namuna: xona jihozlari", amount: 180000 },
-];
-
-const createDemoTransactions = (fromDate: string, toDate: string): Transaction[] => {
-  const today = new Date().toISOString().slice(0, 10);
-  const rangeStart = fromDate || toDate || today;
-  const rangeEnd = toDate || fromDate || today;
-  const startTime = Date.parse(`${rangeStart}T00:00:00.000Z`);
-  const endTime = Date.parse(`${rangeEnd}T00:00:00.000Z`);
-  const validRange = Number.isFinite(startTime) && Number.isFinite(endTime) && startTime <= endTime;
-  const fallbackTime = Date.parse(`${today}T00:00:00.000Z`);
-  const safeStart = validRange ? startTime : fallbackTime;
-  const safeEnd = validRange ? endTime : fallbackTime;
-
-  return DEMO_TRANSACTION_DATA.map((transaction, index) => ({
-    ...transaction,
-    id: -(index + 1),
-    date: new Date(
-      safeStart + ((safeEnd - safeStart) * index) / (DEMO_TRANSACTION_DATA.length - 1),
-    ).toISOString().slice(0, 10),
-  }));
-};
-
 export default function Reports() {
   const { isDark } = useTheme();
   const { t, locale, translateCategory } = useTranslation();
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const { data: transactions = [] } = useFinanceTransactions();
+  const { data: rooms = [] } = useRooms();
 
   // Default range: 1st of current month to today
   const [fromDate, setFromDate] = useState(() => {
@@ -339,18 +309,6 @@ export default function Reports() {
     return `${y}-${m}-${day}`;
   });
 
-  const loadData = () => {
-    setTransactions(StorageService.getTransactions());
-    setRooms(StorageService.getRooms());
-  };
-
-  useEffect(() => {
-    loadData();
-    const handleStorageChange = () => loadData();
-    window.addEventListener("origin-hotel-storage-change", handleStorageChange);
-    return () => window.removeEventListener("origin-hotel-storage-change", handleStorageChange);
-  }, []);
-
   const formatCurrency = (n: number) =>
     Math.abs(n).toLocaleString(locale) + ` ${t('common.currency')}`;
 
@@ -362,40 +320,36 @@ export default function Reports() {
     return true;
   });
 
-  const isValidDateRange = !fromDate || !toDate || fromDate <= toDate;
-  const isDemoData = filteredTransactions.length === 0 && isValidDateRange;
-  const reportTransactions = isDemoData
-    ? createDemoTransactions(fromDate, toDate)
-    : filteredTransactions;
+  const reportTransactions = filteredTransactions;
 
   const periodIncome = reportTransactions
-    .filter((tx) => tx.type === "income")
-    .reduce((sum, tx) => sum + tx.amount, 0);
+    .filter((tx) => tx.transaction_type === "income")
+    .reduce((sum, tx) => sum + toNumeric(tx.amount), 0);
 
   const periodExpense = reportTransactions
-    .filter((tx) => tx.type === "expense")
-    .reduce((sum, tx) => sum + tx.amount, 0);
+    .filter((tx) => tx.transaction_type === "expense")
+    .reduce((sum, tx) => sum + toNumeric(tx.amount), 0);
 
   const periodNet = periodIncome - periodExpense;
 
   // Occupancy rate calculation for rooms in period
   const totalRoomsCount = rooms.length || 1;
-  const occupiedRoomsCount = rooms.filter((r) => r.status === "Band").length;
+  const occupiedRoomsCount = rooms.filter((r) => r.status === "booked").length;
   const occupancyRate = Math.round((occupiedRoomsCount / totalRoomsCount) * 100);
 
   // Category breakdown for Income & Expense
   const incomeByCategory: Record<string, number> = {};
   reportTransactions
-    .filter((tx) => tx.type === "income")
+    .filter((tx) => tx.transaction_type === "income")
     .forEach((tx) => {
-      incomeByCategory[tx.category] = (incomeByCategory[tx.category] || 0) + tx.amount;
+      incomeByCategory[tx.category_name] = (incomeByCategory[tx.category_name] || 0) + toNumeric(tx.amount);
     });
 
   const expenseByCategory: Record<string, number> = {};
   reportTransactions
-    .filter((tx) => tx.type === "expense")
+    .filter((tx) => tx.transaction_type === "expense")
     .forEach((tx) => {
-      expenseByCategory[tx.category] = (expenseByCategory[tx.category] || 0) + tx.amount;
+      expenseByCategory[tx.category_name] = (expenseByCategory[tx.category_name] || 0) + toNumeric(tx.amount);
     });
 
   // Chart data - Categories for bar chart
@@ -430,10 +384,10 @@ export default function Reports() {
     if (!dailyTrendMap[tx.date]) {
       dailyTrendMap[tx.date] = { income: 0, expense: 0 };
     }
-    if (tx.type === "income") {
-      dailyTrendMap[tx.date].income += tx.amount;
+    if (tx.transaction_type === "income") {
+      dailyTrendMap[tx.date].income += toNumeric(tx.amount);
     } else {
-      dailyTrendMap[tx.date].expense += tx.amount;
+      dailyTrendMap[tx.date].expense += toNumeric(tx.amount);
     }
   });
 
@@ -454,7 +408,7 @@ export default function Reports() {
     const rows = filteredTransactions
       .map(
         (tx) =>
-          `${tx.id},${tx.date},${tx.type === "income" ? t('status.income') : t('status.expense')},"${translateCategory(tx.category)}","${translateFinanceDescription(tx.description, locale)}",${tx.amount}`
+          `${tx.id},${tx.date},${tx.transaction_type === "income" ? t('status.income') : t('status.expense')},"${tx.category_name}","${tx.note || ""}",${toNumeric(tx.amount)}`
       )
       .join("\n");
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
@@ -507,7 +461,7 @@ export default function Reports() {
           <Button
             onClick={handleExportCSV}
             variant="outline"
-            disabled={isDemoData}
+            disabled={filteredTransactions.length === 0}
             className="h-[52px] gap-2 rounded-xl border-border bg-card font-semibold shadow-xs hover:bg-accent active:scale-95 transition"
           >
             <Download className="h-4 w-4" />
@@ -536,7 +490,7 @@ export default function Reports() {
               + {t('status.income')}
             </Badge>
             <span>
-              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.type === 'income').length))}
+              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.transaction_type === 'income').length))}
             </span>
           </div>
         </div>
@@ -559,7 +513,7 @@ export default function Reports() {
               – {t('status.expense')}
             </Badge>
             <span>
-              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.type === 'expense').length))}
+              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.transaction_type === 'expense').length))}
             </span>
           </div>
         </div>
@@ -904,7 +858,7 @@ export default function Reports() {
                         variant="secondary"
                         className="border-border bg-muted text-xs font-normal text-foreground"
                       >
-                        {tx.type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
+                        {tx.transaction_type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
                       </Badge>
                       <span className="text-xs font-mono text-foreground">#{tx.id}</span>
                     </div>
@@ -918,15 +872,15 @@ export default function Reports() {
                       </div>
                       <div>
                         <p className="text-foreground">{t('common.category')}</p>
-                        <p className="font-semibold text-foreground">{translateCategory(tx.category)}</p>
+                        <p className="font-semibold text-foreground">{tx.category_name}</p>
                       </div>
                       <div className="col-span-2">
                         <p className="text-foreground">{t('common.description')}</p>
-                        <p className="font-medium text-foreground truncate">{translateFinanceDescription(tx.description, locale)}</p>
+                        <p className="font-medium text-foreground truncate">{tx.note || "—"}</p>
                       </div>
                       <div className="col-span-2 flex items-center justify-between pt-2 border-t border-border/50">
-                        <span className={`font-semibold ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                          {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}
+                        <span className={`font-semibold ${tx.transaction_type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          {tx.transaction_type === "income" ? "+" : "–"} {formatCurrency(toNumeric(tx.amount))}
                         </span>
                       </div>
                     </div>
@@ -970,17 +924,17 @@ export default function Reports() {
                             variant="secondary"
                             className="text-xs font-normal text-foreground"
                           >
-                            {tx.type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
+                            {tx.transaction_type === "income" ? `+ ${t('status.income')}` : `– ${t('status.expense')}`}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-6 py-4 font-semibold text-foreground text-sm">
-                          {translateCategory(tx.category)}
+                          {tx.category_name}
                         </TableCell>
                         <TableCell className="px-6 py-4 text-xs text-foreground max-w-xs truncate">
-                          {translateFinanceDescription(tx.description, locale)}
+                          {tx.note || "—"}
                         </TableCell>
-                        <TableCell className={`px-6 py-4 text-right font-semibold text-sm whitespace-nowrap ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                          {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}
+                        <TableCell className={`px-6 py-4 text-right font-semibold text-sm whitespace-nowrap ${tx.transaction_type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          {tx.transaction_type === "income" ? "+" : "–"} {formatCurrency(toNumeric(tx.amount))}
                         </TableCell>
                       </TableRow>
                     ))

@@ -10,13 +10,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Transaction } from "@/types/finance";
+import type { ApiFinanceTransaction } from "@/types/api";
+import { toNumeric } from "@/lib/mappers";
 import { Button } from "@/components/ui/button";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { useTranslation } from "@/i18n";
 
 interface OverviewChartProps {
-  transactions: Transaction[];
+  transactions: ApiFinanceTransaction[];
 }
 
 export function OverviewChart({ transactions }: OverviewChartProps) {
@@ -27,8 +28,6 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
   const months = Array.from({ length: 12 }, (_, index) =>
     new Date(currentYear, index, 1).toLocaleDateString(locale, { month: "short" }),
   );
-  const sampleIncome = [18500, 24200, 21800, 29400, 34100, 38900, 42500, 46000, 39800, 48200, 44000, 51200];
-  const sampleExpense = [9200, 11400, 10200, 13800, 15100, 16900, 18200, 19400, 17500, 21000, 19800, 22400];
 
   const monthlyData = months.map((monthName, idx) => {
     const monthNum = idx + 1;
@@ -36,23 +35,21 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
     const monthTransactions = transactions.filter((t) => t.date.startsWith(monthPrefix));
 
     const realIncome = monthTransactions
-      .filter((t) => t.type === "income")
-      .reduce((s, t) => s + t.amount, 0);
+      .filter((t) => t.transaction_type === "income")
+      .reduce((s, t) => s + toNumeric(t.amount), 0);
 
     const realExpense = monthTransactions
-      .filter((t) => t.type === "expense")
-      .reduce((s, t) => s + t.amount, 0);
+      .filter((t) => t.transaction_type === "expense")
+      .reduce((s, t) => s + toNumeric(t.amount), 0);
 
-    const isSample = monthTransactions.length === 0;
-    const incomeValue = isSample ? sampleIncome[idx] : Math.round(realIncome / 1000);
-    const expenseValue = isSample ? sampleExpense[idx] : Math.round(realExpense / 1000);
+    const incomeValue = Math.round(realIncome / 1000);
+    const expenseValue = Math.round(realExpense / 1000);
 
     return {
       name: monthName,
       tushum: incomeValue,
       xarajat: expenseValue,
       sof: Math.max(0, incomeValue - expenseValue),
-      isSample,
     };
   });
 
