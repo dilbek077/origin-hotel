@@ -11,4 +11,22 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://89.116.30.180:8000",
+        changeOrigin: true,
+        rewrite: (apiPath) => apiPath.replace(/^\/api/, ""),
+      },
+    },
+  },
+  preview: {
+    proxy: {
+      "/api": {
+        target: "http://89.116.30.180:8000",
+        changeOrigin: true,
+        rewrite: (apiPath) => apiPath.replace(/^\/api/, ""),
+      },
+    },
+  },
 })

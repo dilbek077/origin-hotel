@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from "axios";
 import { BaseApiService } from "./base.service";
 import type {
   ApiUser,
@@ -48,8 +49,8 @@ export class AuthService extends BaseApiService {
   }
 
   // GET /Backend4/api/v1/profile/
-  getProfile(): Promise<ApiUser> {
-    return this.get<ApiUser>(this.path("/profile/"));
+  getProfile(config?: AxiosRequestConfig): Promise<ApiUser> {
+    return this.get<ApiUser>(this.path("/profile/"), config);
   }
 
   // PUT /Backend4/api/v1/profile/

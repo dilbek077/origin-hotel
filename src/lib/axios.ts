@@ -8,7 +8,7 @@ import { useAuthStore } from "@/store/authStore";
 
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") ||
-  "http://89.116.30.180:8000";
+  "/api";
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -88,9 +88,13 @@ class ApiClient {
   private setupInterceptors() {
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        const { accessToken } = useAuthStore.getState();
-        if (accessToken && !config.headers.Authorization) {
-          config.headers.Authorization = `Bearer ${accessToken}`;
+        const { accessToken, authHeader } = useAuthStore.getState();
+        if (!config.headers.Authorization) {
+          if (authHeader) {
+            config.headers.Authorization = authHeader;
+          } else if (accessToken) {
+            config.headers.Authorization = `Bearer ${accessToken}`;
+          }
         }
         return config;
       },
@@ -110,9 +114,9 @@ class ApiClient {
           originalRequest?.url?.includes("/Backend3/login/");
 
         if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
-          const { refreshToken, setTokens, logout } = useAuthStore.getState();
+          const { refreshToken, authHeader, setTokens, logout } = useAuthStore.getState();
 
-          if (!refreshToken) {
+          if (authHeader || !refreshToken) {
             logout();
             return Promise.reject(error);
           }

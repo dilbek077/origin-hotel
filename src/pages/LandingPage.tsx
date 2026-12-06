@@ -8,6 +8,7 @@ import { usePublicRooms, useCreateGuest, useCreateBooking, useLogout } from "@/h
 import { useAuthStore, getUserDisplayName, normalizeRole } from "@/store/authStore";
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS, toNumeric } from "@/lib/mappers";
 import { extractApiErrorMessage } from "@/lib/axios";
+import { formatUzPhoneInput, isCompleteUzPhone, normalizePhoneForApi } from "@/lib/phone";
 import { useToast } from "@/hooks/useToast";
 import { AuthRequiredModal } from "@/components/bookings/AuthRequiredModal";
 import type { RoomTypeEnum } from "@/types/api";
@@ -419,18 +420,7 @@ export default function LandingPage() {
   const [guestAddress, setGuestAddress] = useState("");
 
   const handleGuestPhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const prefix = "+998 ";
-    let raw = e.target.value;
-    if (!raw.startsWith(prefix)) {
-      raw = prefix;
-    }
-    const digits = raw.slice(prefix.length).replace(/\D/g, "").slice(0, 9);
-    let formatted = prefix;
-    if (digits.length > 0) formatted += digits.slice(0, 2);
-    if (digits.length > 2) formatted += " " + digits.slice(2, 5);
-    if (digits.length > 5) formatted += " " + digits.slice(5, 7);
-    if (digits.length > 7) formatted += " " + digits.slice(7, 9);
-    setGuestPhone(formatted);
+    setGuestPhone(formatUzPhoneInput(e.target.value));
   };
 
   const handlePassportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -495,7 +485,9 @@ export default function LandingPage() {
     }
 
     if (currentUser?.name && !guestName) setGuestName(currentUser.name);
-    if (currentUser?.phone && guestPhone === "+998 ") setGuestPhone(currentUser.phone);
+    if (currentUser?.phone && guestPhone === "+998 ") {
+      setGuestPhone(formatUzPhoneInput(currentUser.phone));
+    }
 
     setSelectedRoomId(roomId);
     setSelectedExtras({});
@@ -538,7 +530,7 @@ export default function LandingPage() {
     setModalOpen(true);
 
     if (currentUser?.name) setGuestName(currentUser.name);
-    if (currentUser?.phone) setGuestPhone(currentUser.phone);
+    if (currentUser?.phone) setGuestPhone(formatUzPhoneInput(currentUser.phone));
 
     BookingStateService.clearPendingBooking();
   }, [location.state, isAuthenticated, currentUser?.name, currentUser?.phone]);
@@ -576,7 +568,6 @@ export default function LandingPage() {
   // Bronni tasdiqlash (Backend API orqali xavfsiz bron qilish)
   const handleConfirmBooking = async () => {
     const trimmedName = guestName.trim();
-    const cleanPhone = guestPhone.replace(/\D/g, "");
     const cleanPassport = guestPassport.trim();
     const cleanAddress = guestAddress.trim();
 
@@ -584,7 +575,7 @@ export default function LandingPage() {
       setFormError(t("landing.public.nameRequired"));
       return;
     }
-    if (cleanPhone.length < 9) {
+    if (!isCompleteUzPhone(guestPhone)) {
       setFormError(t("landing.public.phoneRequired"));
       return;
     }
@@ -607,7 +598,7 @@ export default function LandingPage() {
     try {
       const createdGuest = await createGuestMutation.mutateAsync({
         full_name: trimmedName,
-        phone: guestPhone.trim(),
+        phone: normalizePhoneForApi(guestPhone) ?? guestPhone.trim(),
         passport_number: cleanPassport || "N/A",
         notes: `${t("landing.public.onlineBooking")} (${payMethod === "card" ? t("landing.public.payByCard") : t("landing.public.hotelPayment")}) · ${cleanAddress}`,
       });

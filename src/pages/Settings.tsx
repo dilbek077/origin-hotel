@@ -21,6 +21,7 @@ import { useTheme } from '@/theme';
 import { LANGUAGES, useTranslation } from '@/i18n';
 import { NOTIFICATION_SETTINGS_CHANGED, readNotificationSettings } from '@/services/notificationSettings';
 import { readProfileSettings, saveProfileSettings } from '@/services/profileSettings';
+import { formatUzPhoneInput } from '@/lib/phone';
 import { useToast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -542,18 +543,7 @@ export default function Settings() {
                       <Input
                         type="tel"
                         value={profile.phone}
-                        onChange={(e) => {
-                          const prefix = '+998 ';
-                          let raw = e.target.value;
-                          if (!raw.startsWith(prefix)) raw = prefix;
-                          const digits = raw.slice(prefix.length).replace(/\D/g, '').slice(0, 9);
-                          let formatted = prefix;
-                          if (digits.length > 0) formatted += digits.slice(0, 2);
-                          if (digits.length > 2) formatted += ' ' + digits.slice(2, 5);
-                          if (digits.length > 5) formatted += ' ' + digits.slice(5, 7);
-                          if (digits.length > 7) formatted += ' ' + digits.slice(7, 9);
-                          setProfile({ ...profile, phone: formatted });
-                        }}
+                        onChange={(e) => setProfile({ ...profile, phone: formatUzPhoneInput(e.target.value) })}
                         className={`${cardInputClass} pl-9`}
                         autoComplete="tel"
                       />

@@ -19,7 +19,67 @@ import { useTheme } from '@/theme';
 import { LANGUAGES, useTranslation } from '@/i18n';
 import { useRegister } from '@/hooks/api';
 import { extractApiErrorMessage } from '@/lib/axios';
+import { extractPhoneDigits, formatUzPhoneInput, isCompleteUzPhone, normalizePhoneForApi } from '@/lib/phone';
 import { useToast } from '@/hooks/useToast';
+import axios from 'axios';
+
+function formatRegisterError(err: unknown, t: (key: string) => string): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const record = data as Record<string, unknown>;
+      const localized: string[] = [];
+
+      const mapFieldMessage = (field: string, rawText: string): string => {
+        const lower = rawText.toLowerCase();
+        if (field === 'username') {
+          if (lower.includes('already exists') || lower.includes('unique')) {
+            return t('register.usernameExists');
+          }
+          if (lower.includes('valid username') || lower.includes('letters, digits')) {
+            return t('register.usernameInvalid');
+          }
+        }
+        if (field === 'phone') {
+          if (lower.includes('already exists') || lower.includes('unique')) {
+            return t('register.phoneExists');
+          }
+          if (lower.includes('more than 15 characters') || lower.includes('max_length')) {
+            return t('register.phoneTooLong');
+          }
+        }
+        if (field === 'email') {
+          if (lower.includes('already exists') || lower.includes('unique')) {
+            return t('register.emailExists');
+          }
+          if (lower.includes('valid email')) {
+            return t('register.emailInvalid');
+          }
+        }
+        if (field === 'password' || field === 'password_confirm') {
+          if (lower.includes('too common')) {
+            return t('register.passwordTooCommon');
+          }
+        }
+        return field === 'non_field_errors' ? rawText : `${field}: ${rawText}`;
+      };
+
+      for (const [field, val] of Object.entries(record)) {
+        if (Array.isArray(val) && val.length > 0) {
+          localized.push(mapFieldMessage(field, val.map(String).join(', ')));
+        } else if (typeof val === 'string' && val.trim()) {
+          localized.push(mapFieldMessage(field, val));
+        }
+      }
+
+      if (localized.length > 0) {
+        return localized.join(' ');
+      }
+    }
+  }
+
+  return extractApiErrorMessage(err, t('register.unexpected'));
+}
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -45,18 +105,7 @@ export default function RegisterPage() {
   const fromBooking = Boolean(location.state?.fromBooking || pendingBooking);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const prefix = '+998 ';
-    let raw = e.target.value;
-    if (!raw.startsWith(prefix)) {
-      raw = prefix;
-    }
-    const digits = raw.slice(prefix.length).replace(/\D/g, '').slice(0, 9);
-    let formatted = prefix;
-    if (digits.length > 0) formatted += digits.slice(0, 2);
-    if (digits.length > 2) formatted += ' ' + digits.slice(2, 5);
-    if (digits.length > 5) formatted += ' ' + digits.slice(5, 7);
-    if (digits.length > 7) formatted += ' ' + digits.slice(7, 9);
-    setPhone(formatted);
+    setPhone(formatUzPhoneInput(e.target.value));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,7 +115,9 @@ export default function RegisterPage() {
 
     const cleanFirst = firstName.trim();
     const cleanLast = lastName.trim();
-    const phoneDigits = phone.replace(/\D/g, '');
+    const cleanUsername = username.trim();
+    const cleanEmail = email.trim();
+    const phoneDigits = extractPhoneDigits(phone);
 
     if (!cleanFirst) {
       setError(t('register.nameRequired'));
@@ -78,8 +129,18 @@ export default function RegisterPage() {
       return;
     }
 
-    if (phoneDigits.length < 9) {
+    if (!isCompleteUzPhone(phone)) {
       setError(t('register.phoneRequired'));
+      return;
+    }
+
+    if (cleanUsername && !/^[\w.@+-]{1,150}$/.test(cleanUsername)) {
+      setError(t('register.usernameInvalid'));
+      return;
+    }
+
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError(t('register.emailInvalid'));
       return;
     }
 
@@ -97,14 +158,14 @@ export default function RegisterPage() {
 
     try {
       const derivedUsername =
-        username.trim() || `guest_${phoneDigits.slice(-6)}`;
+        cleanUsername || `guest_${phoneDigits.slice(-9)}`;
 
       await registerMutation.mutateAsync({
         username: derivedUsername,
-        email: email.trim() || undefined,
+        email: cleanEmail || undefined,
         first_name: cleanFirst,
         last_name: cleanLast,
-        phone: phone.trim(),
+        phone: normalizePhoneForApi(phone),
         password,
         password_confirm: confirmPassword,
       });
@@ -115,7 +176,7 @@ export default function RegisterPage() {
         navigate('/', { replace: true });
       }
     } catch (err) {
-      const msg = extractApiErrorMessage(err, t('register.unexpected'));
+      const msg = formatRegisterError(err, t);
       setError(msg);
       toastError(msg);
       setLoading(false);

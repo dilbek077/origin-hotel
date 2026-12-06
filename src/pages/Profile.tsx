@@ -24,6 +24,7 @@ import {
   saveProfileSettings,
 } from '@/services/profileSettings';
 import { useProfile, useUpdateProfile } from '@/hooks/api';
+import { normalizePhoneForApi } from '@/lib/phone';
 import { getUserDisplayName, normalizeRole, useAuthStore } from '@/store/authStore';
 
 const SECURITY_PREFERENCES_KEY = 'origin_profile_security_preferences';
@@ -186,7 +187,7 @@ export default function Profile() {
         first_name: given,
         last_name: surname,
         email: savedProfile.email.trim() || undefined,
-        phone: savedProfile.phone.trim() || null,
+        phone: normalizePhoneForApi(savedProfile.phone) ?? null,
       });
       saveProfileSettings(savedProfile);
       localStorage.setItem(

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { authService } from "@/services/api";
 import { extractApiErrorMessage } from "@/lib/axios";
-import { useAuthStore } from "@/store/authStore";
+import { encodeBasicAuth, useAuthStore } from "@/store/authStore";
 import type {
   PatchedUserRequest,
   TokenObtainPairRequest,
@@ -10,8 +10,28 @@ import type {
 } from "@/types/api";
 import { queryKeys } from "./queryKeys";
 
+async function authenticateAndLoadProfile(
+  username: string,
+  password: string,
+  setSession: ReturnType<typeof useAuthStore.getState>["setSession"],
+) {
+  const tokens = await authService.login({ username, password });
+  const authHeader = encodeBasicAuth(username, password);
+  const user = await authService.getProfile({
+    headers: { Authorization: authHeader },
+  });
+  setSession({
+    access: tokens.access,
+    refresh: tokens.refresh,
+    authHeader,
+    user,
+  });
+  return { tokens, user };
+}
+
 export function useProfile(enabled = true) {
   const accessToken = useAuthStore((s) => s.accessToken);
+  const authHeader = useAuthStore((s) => s.authHeader);
   const setUser = useAuthStore((s) => s.setUser);
 
   return useQuery({
@@ -21,27 +41,17 @@ export function useProfile(enabled = true) {
       setUser(user);
       return user;
     },
-    enabled: enabled && Boolean(accessToken),
+    enabled: enabled && Boolean(accessToken || authHeader),
   });
 }
 
 export function useLogin() {
   const qc = useQueryClient();
-  const setTokens = useAuthStore((s) => s.setTokens);
   const setSession = useAuthStore((s) => s.setSession);
 
   return useMutation({
-    mutationFn: async (payload: TokenObtainPairRequest) => {
-      const tokens = await authService.login(payload);
-      setTokens(tokens.access, tokens.refresh);
-      const user = await authService.getProfile();
-      setSession({
-        access: tokens.access,
-        refresh: tokens.refresh,
-        user,
-      });
-      return { tokens, user };
-    },
+    mutationFn: (payload: TokenObtainPairRequest) =>
+      authenticateAndLoadProfile(payload.username, payload.password, setSession),
     onSuccess: ({ user }) => {
       qc.setQueryData(queryKeys.auth.profile, user);
     },
@@ -53,32 +63,21 @@ export function useLogin() {
 
 export function useRegister() {
   const qc = useQueryClient();
-  const setTokens = useAuthStore((s) => s.setTokens);
   const setSession = useAuthStore((s) => s.setSession);
 
   return useMutation({
     mutationFn: async (payload: UserRegistrationRequest) => {
       const registered = await authService.register(payload);
-      // Ro'yxatdan o'tgandan so'ng darhol JWT token olish
-      const tokens = await authService.login({
-        username: registered.username || payload.username,
-        password: payload.password,
-      });
-      setTokens(tokens.access, tokens.refresh);
-      const user = await authService.getProfile();
-      setSession({
-        access: tokens.access,
-        refresh: tokens.refresh,
-        user,
-      });
+      const { user } = await authenticateAndLoadProfile(
+        registered.username || payload.username,
+        payload.password,
+        setSession,
+      );
       return { registered, user };
     },
     onSuccess: ({ user }) => {
       qc.setQueryData(queryKeys.auth.profile, user);
       toast.success("Ro'yxatdan o'tish muvaffaqiyatli yakunlandi!");
-    },
-    onError: (error) => {
-      toast.error(extractApiErrorMessage(error, "Ro'yxatdan o'tishda xatolik yuz berdi."));
     },
   });
 }

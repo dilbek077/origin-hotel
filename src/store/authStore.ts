@@ -5,14 +5,33 @@ import type { ApiUser, AppRole } from "@/types/api";
 export interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
+  authHeader: string | null;
   user: ApiUser | null;
   isAuthenticated: boolean;
   isHydrated: boolean;
   setTokens: (access: string, refresh?: string | null) => void;
   setUser: (user: ApiUser | null) => void;
-  setSession: (payload: { access: string; refresh: string; user: ApiUser }) => void;
+  setSession: (payload: {
+    access: string;
+    refresh: string;
+    authHeader?: string | null;
+    user: ApiUser;
+  }) => void;
   setHydrated: (hydrated: boolean) => void;
   logout: () => void;
+}
+
+/**
+ * Encodes username/password as a UTF-8 safe HTTP Basic Authorization header
+ * matching the backend's `basicAuth` security scheme on profile and booking endpoints.
+ */
+export function encodeBasicAuth(username: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${username}:${password}`);
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return `Basic ${btoa(binary)}`;
 }
 
 export function normalizeRole(role?: string | null): AppRole | "" {
@@ -35,6 +54,7 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       accessToken: null,
       refreshToken: null,
+      authHeader: null,
       user: null,
       isAuthenticated: false,
       isHydrated: false,
@@ -43,19 +63,20 @@ export const useAuthStore = create<AuthState>()(
         set((state) => ({
           accessToken: access,
           refreshToken: refresh !== undefined ? refresh : state.refreshToken,
-          isAuthenticated: Boolean(access),
+          isAuthenticated: Boolean(access || state.authHeader),
         })),
 
       setUser: (user) =>
         set((state) => ({
           user,
-          isAuthenticated: Boolean(state.accessToken),
+          isAuthenticated: Boolean(state.accessToken || state.authHeader),
         })),
 
-      setSession: ({ access, refresh, user }) =>
+      setSession: ({ access, refresh, authHeader, user }) =>
         set({
           accessToken: access,
           refreshToken: refresh,
+          authHeader: authHeader ?? null,
           user,
           isAuthenticated: true,
           isHydrated: true,
@@ -71,6 +92,7 @@ export const useAuthStore = create<AuthState>()(
         set({
           accessToken: null,
           refreshToken: null,
+          authHeader: null,
           user: null,
           isAuthenticated: false,
           isHydrated: true,
@@ -82,6 +104,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
+        authHeader: state.authHeader,
         user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),

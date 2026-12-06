@@ -7,6 +7,7 @@ import { z } from "zod";
 import Modal from "@/components/common/Modal";
 import type { ApiGuest, GuestCreateRequest } from "@/types/api";
 import { useTranslation } from "@/i18n";
+import { formatUzPhoneInput, normalizePhoneForApi } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 
 const createGuestSchema = (t: (key: string) => string) =>
@@ -51,23 +52,8 @@ export default function GuestModal({
     },
   });
 
-  const formatPhone = (raw: string) => {
-    const prefix = "+998 ";
-    let digits = raw.replace(/\D/g, "");
-    if (digits.startsWith("998")) {
-      digits = digits.slice(3);
-    }
-    digits = digits.slice(0, 9);
-    let formatted = prefix;
-    if (digits.length > 0) formatted += digits.slice(0, 2);
-    if (digits.length > 2) formatted += " " + digits.slice(2, 5);
-    if (digits.length > 5) formatted += " " + digits.slice(5, 7);
-    if (digits.length > 7) formatted += " " + digits.slice(7, 9);
-    return formatted;
-  };
-
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatPhone(e.target.value);
+    const formatted = formatUzPhoneInput(e.target.value);
     setValue("phone", formatted, { shouldValidate: true });
   };
 
@@ -75,7 +61,7 @@ export default function GuestModal({
     if (initialData) {
       reset({
         full_name: initialData.full_name,
-        phone: initialData.phone ? formatPhone(initialData.phone) : "+998 ",
+        phone: initialData.phone ? formatUzPhoneInput(initialData.phone) : "+998 ",
         passport_number: initialData.passport_number || "",
         notes: initialData.notes || "",
       });
@@ -90,11 +76,10 @@ export default function GuestModal({
   }, [initialData, isOpen, reset]);
 
   const onSubmit = async (data: GuestFormData) => {
-    const cleanPhone = data.phone?.trim();
     await onSave(
       {
         full_name: data.full_name.trim(),
-        phone: cleanPhone && cleanPhone !== "+998" ? cleanPhone : null,
+        phone: normalizePhoneForApi(data.phone) ?? null,
         passport_number: data.passport_number.trim().toUpperCase(),
         notes: data.notes?.trim() || null,
       },
