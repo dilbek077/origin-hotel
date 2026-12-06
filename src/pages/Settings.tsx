@@ -69,11 +69,11 @@ const ACCENT_COLORS: Record<string, { primary: string; foreground: string }> = {
 };
 
 const TABS_CONFIG = [
-  { value: 'hotel', label: 'Mehmonxona', icon: Building2 },
-  { value: 'profile', label: 'Profil', icon: User },
-  { value: 'appearance', label: "Ko'rinish", icon: Palette },
-  { value: 'notifications', label: 'Bildirishnomalar', icon: Bell },
-  { value: 'security', label: 'Xavfsizlik', icon: Shield },
+  { value: 'hotel', labelKey: 'settings.hotelInfo', icon: Building2 },
+  { value: 'profile', labelKey: 'nav.profile', icon: User },
+  { value: 'appearance', labelKey: 'nav.appearance', icon: Palette },
+  { value: 'notifications', labelKey: 'nav.notifications', icon: Bell },
+  { value: 'security', labelKey: 'profile.security', icon: Shield },
 ] as const;
 
 type TabValue = (typeof TABS_CONFIG)[number]['value'];
@@ -227,7 +227,7 @@ export default function Settings() {
   const handleHotelSave = () => {
     localStorage.setItem('origin_hotel_settings', JSON.stringify(hotelForm));
     window.dispatchEvent(new Event('origin-hotel-storage-change'));
-    showSaveSuccess('Sozlamalar saqlandi');
+    showSaveSuccess(t('settings.saved'));
   };
 
   const handleProfileSave = () => {
@@ -289,12 +289,12 @@ export default function Settings() {
   };
 
   const notificationRows = [
-    { key: 'newBooking' as const, title: 'Yangi bron', description: 'Mehmon yoki xodim yangi bron yaratganda' },
-    { key: 'bookingCancel' as const, title: 'Bron bekor qilindi', description: 'Bron bekor qilinganda' },
-    { key: 'checkInOut' as const, title: 'Kelish va ketish', description: 'Mehmon kelishi yoki ketishi tasdiqlanganda' },
-    { key: 'roomStatus' as const, title: 'Xona holati', description: "Xona band, bo'sh yoki tozalash holatiga o'tganida" },
-    { key: 'financeAlert' as const, title: 'Moliya hodisalari', description: 'Kirim yoki chiqim kiritilganda' },
-    { key: 'soundAlert' as const, title: 'Ovozli signal', description: 'Muhim bildirishnoma uchun qisqa ovoz' },
+    { key: 'newBooking' as const, titleKey: 'notifications.newBooking', descriptionKey: 'settings.notifications.newBooking' },
+    { key: 'bookingCancel' as const, titleKey: 'notifications.bookingCancel', descriptionKey: 'settings.notifications.bookingCancel' },
+    { key: 'checkInOut' as const, titleKey: 'notifications.checkInOut', descriptionKey: 'settings.notifications.checkInOut' },
+    { key: 'roomStatus' as const, titleKey: 'notifications.roomStatus', descriptionKey: 'settings.notifications.roomStatus' },
+    { key: 'financeAlert' as const, titleKey: 'notifications.financeAlert', descriptionKey: 'settings.notifications.financeAlert' },
+    { key: 'soundAlert' as const, titleKey: 'settings.notifications.soundTitle', descriptionKey: 'settings.notifications.soundAlert' },
   ];
 
   const inlineInputClass =
@@ -308,7 +308,7 @@ export default function Settings() {
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Sozlamalar
+            {t('nav.settings')}
           </h1>
 
           <div className="flex items-center gap-3">
@@ -325,7 +325,7 @@ export default function Settings() {
               className="h-10 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
             >
               <Save size={15} />
-              <span>Saqlash</span>
+              <span>{t('common.save')}</span>
             </Button>
           </div>
         </div>
@@ -349,7 +349,7 @@ export default function Settings() {
                 className="h-9 flex-none gap-2 rounded-sm border border-transparent px-3.5 text-xs font-medium text-muted-foreground transition hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <tab.icon size={14} />
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -358,9 +358,9 @@ export default function Settings() {
           <TabsContent value="hotel" className="space-y-5">
             <div className="grid gap-5 lg:grid-cols-2">
               {/* Card 1: Umumiy ma'lumotlar */}
-              <GlassCard title="Umumiy ma'lumotlar" icon={<Building2 size={17} />}>
+              <GlassCard title={t('settings.generalInfo')} icon={<Building2 size={17} />}>
                 <div className="space-y-3">
-                  <FieldBox label="Hotel Name">
+                  <FieldBox label={t('settings.hotelName')}>
                     <Input
                       value={hotelForm.name}
                       onChange={(e) => setHotelForm({ ...hotelForm, name: e.target.value })}
@@ -368,7 +368,7 @@ export default function Settings() {
                     />
                   </FieldBox>
 
-                  <FieldBox label="City">
+                  <FieldBox label={t('settings.city')}>
                     <Input
                       value={hotelForm.city}
                       onChange={(e) => setHotelForm({ ...hotelForm, city: e.target.value })}
@@ -376,7 +376,7 @@ export default function Settings() {
                     />
                   </FieldBox>
 
-                  <FieldBox label="Phone">
+                  <FieldBox label={t('settings.phone')}>
                     <Input
                       type="tel"
                       value={hotelForm.phone}
@@ -385,7 +385,7 @@ export default function Settings() {
                     />
                   </FieldBox>
 
-                  <FieldBox label="Currency">
+                  <FieldBox label={t('settings.currency')}>
                     <select
                       value={hotelForm.currency}
                       onChange={(e) => setHotelForm({ ...hotelForm, currency: e.target.value })}
@@ -402,9 +402,9 @@ export default function Settings() {
               </GlassCard>
 
               {/* Card 2: Bron qoidalari */}
-              <GlassCard title="Bron qoidalari" icon={<CalendarClock size={17} />}>
+              <GlassCard title={t('settings.bookingRules')} icon={<CalendarClock size={17} />}>
                 <div className="space-y-3">
-                  <FieldBox label="Check-in">
+                  <FieldBox label={t('bookings.checkIn')}>
                     <Input
                       value={hotelForm.checkIn}
                       onChange={(e) => setHotelForm({ ...hotelForm, checkIn: e.target.value })}
@@ -412,7 +412,7 @@ export default function Settings() {
                     />
                   </FieldBox>
 
-                  <FieldBox label="Check-out">
+                  <FieldBox label={t('bookings.checkOut')}>
                     <Input
                       value={hotelForm.checkOut}
                       onChange={(e) => setHotelForm({ ...hotelForm, checkOut: e.target.value })}
@@ -420,7 +420,7 @@ export default function Settings() {
                     />
                   </FieldBox>
 
-                  <FieldBox label="Deposit">
+                  <FieldBox label={t('settings.deposit')}>
                     <Input
                       value={hotelForm.deposit}
                       onChange={(e) => setHotelForm({ ...hotelForm, deposit: e.target.value })}
@@ -432,7 +432,7 @@ export default function Settings() {
             </div>
 
             {/* Card 3: To'lov va xodimlar */}
-            <GlassCard title="To'lov va xodimlar" icon={<CreditCard size={17} />}>
+            <GlassCard title={t('settings.paymentStaff')} icon={<CreditCard size={17} />}>
               <div className="grid gap-6 md:grid-cols-2 md:items-center">
                 <div className="divide-y divide-border">
                   <div className="flex items-center justify-between pb-3.5">
@@ -459,7 +459,7 @@ export default function Settings() {
 
                 <div className="md:border-l md:border-border md:pl-6">
                   <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground">
-                    Xodimlar rollari
+                    {t('settings.staffRoles')}
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     {STAFF_ROLES.map((staffRole) => {
@@ -476,7 +476,7 @@ export default function Settings() {
                           }`}
                         >
                           {active && <Check size={12} />}
-                          <span>{staffRole}</span>
+                          <span>{staffRole === 'Admin' ? t('profile.admin') : t('settings.receptionist')}</span>
                         </button>
                       );
                     })}
@@ -570,7 +570,7 @@ export default function Settings() {
               <div className="grid gap-6 lg:grid-cols-2">
                 <div>
                   <Label className="mb-2 block text-xs font-medium text-muted-foreground">
-                    Tizim mavzusi
+                    {t('settings.theme')}
                   </Label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
@@ -625,7 +625,7 @@ export default function Settings() {
 
                 <div>
                   <Label className="mb-2 block text-xs font-medium text-muted-foreground">
-                    Aksent rangi
+                    {t('settings.accentColor')}
                   </Label>
                   <div className="flex gap-3">
                     {Object.entries(ACCENT_COLORS).map(([id, color]) => (
@@ -647,14 +647,14 @@ export default function Settings() {
 
                 <div>
                   <Label className="mb-2 block text-xs font-medium text-muted-foreground">
-                    Shrift o&apos;lchami
+                    {t('settings.fontSize')}
                   </Label>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        ['sm', 'Ixcham'],
-                        ['base', 'Standart'],
-                        ['lg', 'Katta'],
+                        ['sm', t('settings.fontCompact')],
+                        ['base', t('settings.fontStandard')],
+                        ['lg', t('settings.fontLarge')],
                       ] as const
                     ).map(([size, label]) => (
                       <button
@@ -685,8 +685,8 @@ export default function Settings() {
                   return (
                     <div key={row.key} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                       <div>
-                        <p className="text-sm font-medium text-foreground">{row.title}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{row.description}</p>
+                        <p className="text-sm font-medium text-foreground">{t(row.titleKey)}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{t(row.descriptionKey)}</p>
                       </div>
                       <Switch
                         checked={checked}
@@ -752,7 +752,7 @@ export default function Settings() {
                   </div>
                   <div className="sm:col-span-2">
                     <Label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-                      Yangi parolni tasdiqlash
+                      {t('settings.confirmPassword')}
                     </Label>
                     <div className="relative">
                       <Key

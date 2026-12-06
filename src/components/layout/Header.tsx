@@ -103,7 +103,7 @@ interface HeaderProps {
 export default function Header({ onOpenMenu }: HeaderProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { t, locale, setLocale } = useTranslation();
+  const { t, locale, setLocale, translateStatus, translateRoomType, translateCategory } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
   const [username, setUsername] = useState(() => localStorage.getItem('username') ?? t('common.user'));
   const [avatar, setAvatar] = useState(() => readProfileSettings().avatar);
@@ -132,7 +132,11 @@ export default function Header({ onOpenMenu }: HeaderProps) {
       setAvatar(readProfileSettings().avatar);
     };
     window.addEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
-    return () => window.removeEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
+    window.addEventListener('origin-hotel-auth-change', refreshProfile);
+    return () => {
+      window.removeEventListener(PROFILE_SETTINGS_CHANGED, refreshProfile);
+      window.removeEventListener('origin-hotel-auth-change', refreshProfile);
+    };
   }, [t]);
 
   useEffect(() => {
@@ -250,6 +254,33 @@ export default function Header({ onOpenMenu }: HeaderProps) {
       ? ['nav.settings', pageTitleKey]
       : [pageTitleKey];
   const unreadNotifications = hotelNotifications.filter((item) => !item.read).length;
+  const notificationTitle = (item: HotelNotification) => {
+    if (item.kind === 'newBooking') return t('notifications.newBooking');
+    if (item.kind === 'bookingCancel') return t('notifications.bookingCancel');
+    if (item.kind === 'roomStatus') return t('notifications.roomStatus');
+    if (item.kind === 'financeAlert') {
+      return item.title.toLowerCase().includes('chiqim') ? t('status.expense') : t('status.income');
+    }
+    return item.title.toLowerCase().includes('ketish')
+      ? t('notifications.guestDeparture')
+      : t('notifications.guestArrival');
+  };
+  const notificationMessage = (item: HotelNotification) => {
+    if (item.kind === 'roomStatus') {
+      const [room, status] = item.message.split(' — ');
+      return status ? `${room} — ${translateStatus(status)}` : item.message;
+    }
+    if (item.kind === 'newBooking' || item.kind === 'bookingCancel' || item.kind === 'checkInOut') {
+      return item.message
+        .replace(' — xona ', ` — ${t('dashboard.room').toLowerCase()} `)
+        .replace(/ — ([^—]+)$/, (_, type: string) => ` — ${translateRoomType(type)}`);
+    }
+    if (item.kind === 'financeAlert') {
+      return translateCategory(item.message)
+        .replace(/so['‘]m$/i, t('common.currency'));
+    }
+    return item.message;
+  };
 
   const handleLogout = () => {
     ['token', 'role', 'username'].forEach((key) => localStorage.removeItem(key));
@@ -263,12 +294,12 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         <button
           type="button"
           onClick={onOpenMenu}
-          aria-label="Menyuni ochish"
+          aria-label={t('common.openMenu')}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-muted/50 text-foreground transition hover:bg-muted md:hidden"
         >
           <Menu size={18} />
         </button>
-      <nav aria-label="Breadcrumb" className="min-w-0">
+      <nav aria-label={t('common.breadcrumb')} className="min-w-0">
         <ol className="flex min-w-0 items-center gap-2 text-sm">
           {isDashboard ? (
             <li aria-current="page" className="flex items-center gap-2 font-medium text-foreground">
@@ -473,10 +504,10 @@ export default function Header({ onOpenMenu }: HeaderProps) {
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-foreground'}`}>
-                                {item.title}
+                                {notificationTitle(item)}
                               </p>
                               <p className={`mt-0.5 text-xs leading-relaxed ${isDark ? 'text-zinc-300' : 'text-muted-foreground'}`}>
-                                {item.message}
+                                {notificationMessage(item)}
                               </p>
                               <time className={`mt-1 block text-[11px] ${isDark ? 'text-zinc-500' : 'text-muted-foreground'}`}>
                                 {formatRelativeTime(item.createdAt, locale)}
@@ -489,7 +520,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
                   </ul>
                 ) : (
                   <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-                    Hozircha yangi bildirishnoma yo‘q
+                    {t('notifications.empty')}
                   </p>
                 )}
               </div>
@@ -516,14 +547,18 @@ export default function Header({ onOpenMenu }: HeaderProps) {
             <div className="hidden flex-col leading-tight sm:flex">
               <span className="text-xs font-semibold text-foreground">{username}</span>
               <span className="text-[11px] text-muted-foreground capitalize">
-                {(localStorage.getItem('role') ?? 'Staff').toLowerCase()}
+                {localStorage.getItem('role') === 'ADMIN'
+                  ? t('profile.admin')
+                  : localStorage.getItem('role') === 'MANAGER'
+                    ? t('profile.manager')
+                    : t('profile.staff')}
               </span>
             </div>
           </button>
           {profileMenuOpen && (
             <div
               role="menu"
-              aria-label="Profil menyusi"
+              aria-label={t('common.profileMenu')}
               className="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
             >
               <Link

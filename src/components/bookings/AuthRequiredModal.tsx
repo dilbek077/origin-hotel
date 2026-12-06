@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Lock, X, Calendar, BedDouble } from 'lucide-react';
 import type { PendingBooking } from '@/services/bookingState';
+import { useTranslation } from '@/i18n';
 
 interface AuthRequiredModalProps {
   isOpen: boolean;
@@ -17,6 +18,8 @@ export const AuthRequiredModal: React.FC<AuthRequiredModalProps> = ({
   onRegister,
   pendingBooking,
 }) => {
+  const { t } = useTranslation();
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -46,55 +49,55 @@ export const AuthRequiredModal: React.FC<AuthRequiredModalProps> = ({
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-3xl border border-neutral-200 bg-white p-7 text-neutral-900 shadow-[0_24px_64px_rgba(0,0,0,0.22)] transition-all dark:border-neutral-800 dark:bg-[#111111] dark:text-white sm:p-9">
+      <div className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-xl border border-border bg-popover p-7 text-popover-foreground shadow-[0_24px_64px_rgba(0,0,0,0.35)] transition-all sm:p-9">
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-neutral-400 transition hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-white"
-          aria-label="Yopish"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-muted-foreground transition hover:border-border hover:bg-muted hover:text-foreground"
+          aria-label={t('common.close')}
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="flex flex-col items-center text-center">
           {/* Lock Icon */}
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white">
+          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-muted text-foreground">
             <Lock className="h-6 w-6 stroke-[1.75]" />
           </div>
 
           {/* Sarlavha */}
           <h3
             id="auth-modal-title"
-            className="font-serif text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white"
+            className="font-serif text-2xl font-semibold tracking-tight text-foreground"
           >
-            Tizimga kirish talab qilinadi
+            {t('auth.requiredTitle')}
           </h3>
 
           {/* Tavsif */}
-          <p className="mt-2.5 max-w-[340px] text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
-            Bron qilishni davom ettirish uchun hisobingizga kiring yoki yangi hisob yarating
+          <p className="mt-2.5 max-w-[340px] text-sm leading-relaxed text-muted-foreground">
+            {t('auth.requiredDescription')}
           </p>
 
           {/* Saqlangan bron ma'lumoti */}
           {pendingBooking && (
-            <div className="mt-5 w-full rounded-2xl border border-neutral-200/80 bg-neutral-50 px-4 py-3 text-left text-xs dark:border-neutral-800 dark:bg-neutral-900/70">
-              <div className="flex items-center justify-between text-neutral-500 dark:text-neutral-400">
-                <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                  Tanlangan bron saqlanadi
+            <div className="mt-5 w-full rounded-xl border border-border bg-muted/50 px-4 py-3 text-left text-xs">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {t('auth.bookingSaved')}
                 </span>
-                <span className="text-[11px] text-neutral-400">Avtomatik tiklanadi</span>
+                <span className="text-[11px] text-muted-foreground">{t('auth.bookingRestored')}</span>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-neutral-900 dark:text-neutral-100">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-foreground">
                 {pendingBooking.roomName && (
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <BedDouble className="h-3.5 w-3.5 text-neutral-400" />
+                    <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
                     {pendingBooking.roomName}
                   </span>
                 )}
                 {pendingBooking.checkIn && (
-                  <span className="inline-flex items-center gap-1.5 text-neutral-600 dark:text-neutral-400">
-                    <Calendar className="h-3.5 w-3.5 text-neutral-400" />
+                  <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
                     {pendingBooking.checkIn} — {pendingBooking.checkOut}
                   </span>
                 )}
@@ -107,17 +110,17 @@ export const AuthRequiredModal: React.FC<AuthRequiredModalProps> = ({
             <button
               type="button"
               onClick={onLogin}
-              className="flex h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-5 text-sm font-medium text-white transition hover:bg-black active:scale-[0.99] dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="flex h-12 w-full items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99]"
             >
-              Tizimga kirish
+              {t('nav.login')}
             </button>
 
             <button
               type="button"
               onClick={onRegister}
-              className="flex h-12 w-full items-center justify-center rounded-xl border border-neutral-300 bg-white px-5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 active:scale-[0.99] dark:border-neutral-700 dark:bg-transparent dark:text-white dark:hover:bg-neutral-800/80"
+              className="flex h-12 w-full items-center justify-center rounded-md border border-border bg-transparent px-5 text-sm font-medium text-foreground transition hover:bg-muted active:scale-[0.99]"
             >
-              Ro‘yxatdan o‘tish
+              {t('register.title')}
             </button>
           </div>
         </div>

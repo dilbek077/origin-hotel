@@ -2,8 +2,15 @@ import React, { useState, useEffect } from "react";
 import Modal from "@/components/common/Modal";
 import type { Transaction, IncomeCategory, ExpenseCategory } from "@/types/finance";
 import { useTranslation } from "@/i18n";
-import { useTheme } from "@/theme";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -28,6 +35,8 @@ const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   "Boshqa chiqim",
 ];
 
+type TransactionCategory = IncomeCategory | ExpenseCategory;
+
 export default function TransactionModal({
   isOpen,
   onClose,
@@ -35,9 +44,8 @@ export default function TransactionModal({
   defaultType = "income",
 }: TransactionModalProps) {
   const { t, translateCategory } = useTranslation();
-  const { isDark } = useTheme();
   const [type, setType] = useState<"income" | "expense">(defaultType);
-  const [category, setCategory] = useState<string>(INCOME_CATEGORIES[0]);
+  const [category, setCategory] = useState<TransactionCategory>(INCOME_CATEGORIES[0]);
   const [amount, setAmount] = useState<number | "">("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -63,58 +71,60 @@ export default function TransactionModal({
 
     const numAmount = Number(amount);
     if (!numAmount || numAmount <= 0) {
-      setError(t('common.amount') + " > 0 !");
+      setError(t("finance.amountPositive"));
       return;
     }
     if (!description.trim()) {
-      setError(t('common.description') + " !");
+      setError(t("finance.descriptionRequired"));
       return;
     }
 
     const res = onSave({
       type,
-      category: category as any,
+      category,
       amount: numAmount,
       description: description.trim(),
       date,
     });
 
     if (!res.success) {
-      setError(res.error || "Error");
+      setError(res.error || t("common.error"));
     } else {
       onClose();
     }
   };
 
-  const labelClass = isDark ? "block text-xs font-semibold text-slate-300 mb-1" : "block text-xs font-semibold text-gray-700 mb-1";
-  const inputClass = isDark
-    ? "w-full px-3.5 py-2 text-sm border border-slate-700 bg-slate-800 text-white rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-    : "w-full px-3.5 py-2 text-sm border border-gray-200 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none";
+  const labelClass = "mb-1.5 block text-sm font-medium leading-none text-muted-foreground";
+  const inputClass = (hasError = false) => `h-10 w-full rounded-md border px-3 text-sm text-foreground shadow-xs outline-none transition-colors placeholder:text-muted-foreground bg-background ${
+    hasError
+      ? "border-red-500/70 focus-visible:ring-2 focus-visible:ring-red-500/30"
+      : "border-border focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+  }`;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={type === "income" ? t('finance.modalIncomeTitle') : t('finance.modalExpenseTitle')}
+      bodyClassName="p-5 sm:p-6"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
-          <div className="p-3 bg-red-500/10 text-red-500 rounded-xl text-xs font-medium border border-red-500/30">
+          <div className="rounded-md border border-red-500/30 bg-red-50 p-3 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300">
             {error}
           </div>
         )}
 
         {/* Type toggle */}
-        <div className={isDark ? "flex bg-slate-800 p-1 rounded-xl" : "flex bg-gray-100 p-1 rounded-xl"}>
+        <div className="flex rounded-md border border-border bg-muted p-1">
           <button
             type="button"
             onClick={() => handleTypeChange("income")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
+            aria-pressed={type === "income"}
+            className={`flex h-9 flex-1 items-center justify-center rounded-sm text-sm font-medium transition-colors ${
               type === "income"
-                ? isDark
-                  ? "bg-slate-900 text-sky-400 shadow-xs"
-                  : "bg-white text-blue-700 shadow-xs"
-                : "text-gray-400 hover:text-white"
+                ? "bg-background text-emerald-700 shadow-sm dark:text-emerald-400"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             + {t('status.income')}
@@ -122,41 +132,48 @@ export default function TransactionModal({
           <button
             type="button"
             onClick={() => handleTypeChange("expense")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
+            aria-pressed={type === "expense"}
+            className={`flex h-9 flex-1 items-center justify-center rounded-sm text-sm font-medium transition-colors ${
               type === "expense"
-                ? isDark
-                  ? "bg-slate-900 text-red-400 shadow-xs"
-                  : "bg-white text-red-700 shadow-xs"
-                : "text-gray-400 hover:text-white"
+                ? "bg-background text-red-700 shadow-sm dark:text-red-400"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             - {t('status.expense')}
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={labelClass}>
               {t('common.category')} *
             </label>
-            <select
+            <Select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className={inputClass}
+              onValueChange={(value) => {
+                const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+                const selectedCategory = categories.find((candidate) => candidate === value);
+                if (selectedCategory) setCategory(selectedCategory);
+              }}
             >
-              {(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
-                <option key={c} value={c} className={isDark ? "bg-slate-800 text-white" : "bg-white text-slate-900"}>
+              <SelectTrigger className="h-10 w-full border-border bg-background text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="border-border bg-popover text-popover-foreground">
+                {(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => (
+                  <SelectItem key={c} value={c} className="focus:bg-accent focus:text-accent-foreground">
                   {translateCategory(c)}
-                </option>
-              ))}
-            </select>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
             <label className={labelClass}>
               {t('common.amount')} ({t('common.currency')}) *
             </label>
-            <input
+            <Input
               type="number"
               min={100}
               step={1000}
@@ -164,7 +181,7 @@ export default function TransactionModal({
               value={amount}
               onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))}
               placeholder="100000"
-              className={inputClass}
+              className={inputClass()}
             />
           </div>
         </div>
@@ -173,12 +190,12 @@ export default function TransactionModal({
           <label className={labelClass}>
             {t('common.date')} *
           </label>
-          <input
+          <Input
             type="date"
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className={inputClass}
+            className={inputClass()}
           />
         </div>
 
@@ -186,31 +203,26 @@ export default function TransactionModal({
           <label className={labelClass}>
             {t('common.description')} *
           </label>
-          <input
+          <Input
             type="text"
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="..."
-            className={inputClass}
+            className={inputClass()}
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
-          <button
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+          <Button
             type="button"
+            variant="outline"
+            className="border-border bg-transparent text-foreground shadow-none hover:bg-muted"
             onClick={onClose}
-            className={
-              isDark
-                ? "px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition cursor-pointer"
-                : "px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition cursor-pointer"
-            }
           >
             {t('common.cancel')}
-          </button>
-          <Button
-            type="submit"
-          >
+          </Button>
+          <Button type="submit">
             {t('common.save')}
           </Button>
         </div>

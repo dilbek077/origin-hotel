@@ -16,7 +16,7 @@ import {
 import { StorageService } from "@/services/storage";
 import type { Transaction } from "@/types/finance";
 import type { Room } from "@/types/room";
-import type { LanguageCode } from "@/i18n";
+import { translateFinanceDescription, type LanguageCode } from "@/i18n";
 import { useTheme } from '@/theme';
 import { useTranslation } from '@/i18n';
 import {
@@ -352,7 +352,7 @@ export default function Reports() {
   }, []);
 
   const formatCurrency = (n: number) =>
-    Math.abs(n).toLocaleString('en-US') + " so'm";
+    Math.abs(n).toLocaleString(locale) + ` ${t('common.currency')}`;
 
   // Filter transactions by date range
   const filteredTransactions = transactions.filter((tx) => {
@@ -443,11 +443,18 @@ export default function Reports() {
 
   // Export CSV
   const handleExportCSV = () => {
-    const headers = "ID,Sana,Turi,Kategoriya,Tavsif,Summa\n";
+    const headers = [
+      t('common.id'),
+      t('common.date'),
+      t('common.type'),
+      t('common.category'),
+      t('common.description'),
+      t('common.amount'),
+    ].join(',') + '\n';
     const rows = filteredTransactions
       .map(
         (tx) =>
-          `${tx.id},${tx.date},${tx.type === "income" ? "Kirim" : "Chiqim"},"${tx.category}","${tx.description}",${tx.amount}`
+          `${tx.id},${tx.date},${tx.type === "income" ? t('status.income') : t('status.expense')},"${translateCategory(tx.category)}","${translateFinanceDescription(tx.description, locale)}",${tx.amount}`
       )
       .join("\n");
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
@@ -461,7 +468,7 @@ export default function Reports() {
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   return (
@@ -529,7 +536,7 @@ export default function Reports() {
               + {t('status.income')}
             </Badge>
             <span>
-              {reportTransactions.filter(tx => tx.type === 'income').length} ta amal
+              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.type === 'income').length))}
             </span>
           </div>
         </div>
@@ -552,7 +559,7 @@ export default function Reports() {
               – {t('status.expense')}
             </Badge>
             <span>
-              {reportTransactions.filter(tx => tx.type === 'expense').length} ta amal
+              {t('reports.operationCount').replace('{n}', String(reportTransactions.filter(tx => tx.type === 'expense').length))}
             </span>
           </div>
         </div>
@@ -575,7 +582,7 @@ export default function Reports() {
               {t('finance.netProfit')}
             </Badge>
             <span>
-              Kirim − chiqim
+              {t('reports.netEquation')}
             </span>
           </div>
         </div>
@@ -595,10 +602,10 @@ export default function Reports() {
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
             <Badge variant="secondary" className="text-[11px] font-medium text-muted-foreground px-2 py-0.5 rounded-md">
-              {occupiedRoomsCount} / {totalRoomsCount} xona
+              {t('reports.roomsCount').replace('{n}', `${occupiedRoomsCount} / ${totalRoomsCount}`)}
             </Badge>
             <span>
-              Hozirgi bandlik
+              {t('reports.currentOccupancy')}
             </span>
           </div>
         </div>
@@ -616,7 +623,7 @@ export default function Reports() {
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Kategoriya bo‘yicha kirim va chiqim taqqoslash
+              {t('reports.incomeExpenseComparison')}
             </CardDescription>
             <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
@@ -683,7 +690,7 @@ export default function Reports() {
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Kunlik kirim va chiqim trendi
+              {t('reports.dailyTrendSubtitle')}
             </CardDescription>
             <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
@@ -720,7 +727,7 @@ export default function Reports() {
                     tickLine={false}
                     axisLine={{ stroke: "var(--border)" }}
                     tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                    tickFormatter={d => new Date(d).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' })}
+                    tickFormatter={d => new Date(d).toLocaleDateString(locale, { day: '2-digit', month: 'short' })}
                   />
                   <YAxis
                     className="text-xs"
@@ -737,7 +744,7 @@ export default function Reports() {
                       return (
                         <div className="rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md">
                           <p className="mb-2 text-xs font-semibold text-foreground">
-                            {new Date(data.date).toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' })}
+                            {new Date(data.date).toLocaleDateString(locale, { day: '2-digit', month: 'short' })}
                           </p>
                           <div className="space-y-1 text-xs">
                             <div className="flex items-center justify-between gap-4">
@@ -787,7 +794,7 @@ export default function Reports() {
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Daromadlarning toifalar bo‘yicha ulushi
+              {t('reports.incomeCategoryShare')}
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-5 space-y-4">
@@ -830,7 +837,7 @@ export default function Reports() {
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Xarajatlarning toifalar bo‘yicha ulushi
+              {t('reports.expenseCategoryShare')}
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-5 space-y-4">
@@ -872,7 +879,7 @@ export default function Reports() {
               {t('reports.history')} ({reportTransactions.length})
             </CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              Tanlangan davr ichidagi barcha moliyaviy amallar
+              {t('reports.historyDescription')}
             </CardDescription>
           </div>
           <Badge variant="outline" className="border-border font-mono text-xs text-muted-foreground px-2.5 py-1">
@@ -915,7 +922,7 @@ export default function Reports() {
                       </div>
                       <div className="col-span-2">
                         <p className="text-foreground">{t('common.description')}</p>
-                        <p className="font-medium text-foreground truncate">{tx.description}</p>
+                        <p className="font-medium text-foreground truncate">{translateFinanceDescription(tx.description, locale)}</p>
                       </div>
                       <div className="col-span-2 flex items-center justify-between pt-2 border-t border-border/50">
                         <span className={`font-semibold ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
@@ -955,7 +962,7 @@ export default function Reports() {
                         <TableCell className="px-6 py-4 font-mono text-xs text-foreground whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <Calendar size={13} className="text-foreground shrink-0" />
-                            <span>{tx.date}</span>
+                            <span>{formatDate(tx.date)}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap">
@@ -970,7 +977,7 @@ export default function Reports() {
                           {translateCategory(tx.category)}
                         </TableCell>
                         <TableCell className="px-6 py-4 text-xs text-foreground max-w-xs truncate">
-                          {tx.description}
+                          {translateFinanceDescription(tx.description, locale)}
                         </TableCell>
                         <TableCell className={`px-6 py-4 text-right font-semibold text-sm whitespace-nowrap ${tx.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                           {tx.type === "income" ? "+" : "–"} {formatCurrency(tx.amount)}

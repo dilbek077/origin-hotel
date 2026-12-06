@@ -125,13 +125,17 @@ export default function LoginPage() {
 
       toastSuccess(t('login.welcome'), `${user.name} (${user.roleName})`);
 
-      if (user.role === 'GUEST' || fromBooking) {
-        navigate('/', { replace: true, state: { resumeBooking: true } });
+      if (user.role === 'GUEST') {
+        navigate(
+          fromBooking ? '/' : getPostLoginPath(user.role, location.state?.from),
+          fromBooking ? { replace: true, state: { resumeBooking: true } } : { replace: true },
+        );
       } else {
+        BookingStateService.clearPendingBooking();
         navigate(getPostLoginPath(user.role, location.state?.from), { replace: true });
       }
     } catch {
-      const msg = 'Tizimga kirishda xatolik yuz berdi. Qayta urinib ko\'ring.';
+      const msg = t('login.failed');
       setError(msg);
       toastError(msg);
     } finally {
@@ -203,7 +207,7 @@ export default function LoginPage() {
                 ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
                 : 'border-slate-200 text-slate-600 hover:bg-slate-100'
             }`}
-            aria-label={isDark ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'}
+            aria-label={isDark ? t('common.lightMode') : t('common.darkMode')}
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -304,7 +308,7 @@ export default function LoginPage() {
               }`}>
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#c8a15a]" />
                 <span>
-                  Bron qilishni yakunlash uchun hisobingizga kiring. Tanlangan xona va sanalaringiz saqlab qolindi.
+                  {t('login.bookingContinue')}
                 </span>
               </div>
             )}

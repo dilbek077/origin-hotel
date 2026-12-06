@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { useTheme } from "@/theme";
 
 interface ModalProps {
   isOpen: boolean;
@@ -8,7 +8,6 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   maxWidth?: string;
-  variant?: "auto" | "dark";
   bodyClassName?: string;
 }
 
@@ -18,11 +17,8 @@ export default function Modal({
   title,
   children,
   maxWidth = "max-w-lg",
-  variant = "auto",
   bodyClassName = "p-6",
 }: ModalProps) {
-  const { isDark } = useTheme();
-  const isDarkMode = variant === "dark" || (variant === "auto" && isDark);
   const [isRendered, setIsRendered] = useState(isOpen);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -88,7 +84,7 @@ export default function Modal({
 
   if (!isRendered) return null;
 
-  return (
+  return createPortal(
     <div
       data-state={isOpen ? "open" : "closed"}
       className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
@@ -98,27 +94,15 @@ export default function Modal({
     >
       <div
         data-state={isOpen ? "open" : "closed"}
-        className={`rounded-[26px] shadow-[0_20px_60px_rgba(0,0,0,0.55)] w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] ${
-          isDarkMode
-            ? "bg-[#11181d] border border-slate-700/80 text-slate-100"
-            : "bg-white border border-gray-100 text-gray-900"
-        } app-modal-content`}
+        className={`app-modal-content flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_20px_60px_rgba(0,0,0,0.35)]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div
-          className={`flex items-center justify-between px-6 py-5 ${
-            isDarkMode ? "border-b border-slate-800/80" : "border-b border-gray-100"
-          }`}
-        >
-          <h3 className={`text-lg font-bold ${isDarkMode ? "text-white" : "text-gray-900"}`}>{title}</h3>
+        <div className="flex items-center justify-between border-b border-border px-6 py-5">
+          <h3 className="text-lg font-bold text-foreground">{title}</h3>
           <button
             onClick={onClose}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
-              isDarkMode
-                ? "text-slate-400 hover:text-white hover:bg-slate-800"
-                : "text-gray-400 hover:text-gray-700 hover:bg-gray-100"
-            }`}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X size={18} />
           </button>
@@ -127,6 +111,7 @@ export default function Modal({
         {/* Body */}
         <div className={`overflow-y-auto overscroll-contain ${bodyClassName}`}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

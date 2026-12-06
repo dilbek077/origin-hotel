@@ -82,13 +82,13 @@ export default function Sidebar({ mobileMenuOpen, onNavigate, onClose }: Sidebar
       {mobileMenuOpen && (
         <button
           type="button"
-          aria-label="Menyuni yopish"
+          aria-label={t('common.close')}
           className="fixed inset-0 z-50 bg-black/45 md:hidden"
           onClick={onClose}
         />
       )}
       <aside
-        aria-label="Asosiy menyu"
+        aria-label={t('nav.main')}
         className={`app-sidebar fixed inset-y-0 left-0 z-[60] flex h-full min-h-0 w-[min(18rem,calc(100vw-3rem))] shrink-0 flex-col border-r border-border bg-card text-card-foreground select-none transition-transform duration-300 md:static md:z-auto md:w-64 md:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -113,9 +113,9 @@ export default function Sidebar({ mobileMenuOpen, onNavigate, onClose }: Sidebar
       {/* Navigation Sections */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3">
         <>
-          {renderNavGroup(isAdmin || isManager ? 'Asosiy' : 'Xodimlar paneli', mainNavItems)}
-          {renderNavGroup('Mehmonxona', hotelNavItems)}
-          {hasFinanceAccess && renderNavGroup('Moliya & Tahlil', financeNavItems)}
+          {renderNavGroup(t(isAdmin || isManager ? 'nav.main' : 'nav.staffPanel'), mainNavItems)}
+          {renderNavGroup(t('nav.hotel'), hotelNavItems)}
+          {hasFinanceAccess && renderNavGroup(t('nav.financeAnalytics'), financeNavItems)}
 
           {isAdmin && (
             <>

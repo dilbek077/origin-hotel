@@ -11,15 +11,15 @@ import {
 } from 'lucide-react';
 
 export default function LocationPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { isDark: themeIsDark } = useTheme();
   const navigate = useNavigate();
 
   const dark = themeIsDark;
 
   useEffect(() => {
-    document.title = "Joylashuv — Origin Hotel Qarshi";
-  }, []);
+    document.title = t('location.pageTitle');
+  }, [locale, t]);
 
   const handleBack = () => {
     navigate(-1);
@@ -38,7 +38,7 @@ export default function LocationPage() {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <button
             onClick={handleBack}
-            aria-label="Orqaga qaytish"
+            aria-label={t('common.backTo')}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition ${
               dark
                 ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
@@ -74,7 +74,7 @@ export default function LocationPage() {
                   {t('location.addressLabel')}
                 </p>
                 <p className="text-sm text-gray-500 dark:text-slate-400">
-                  Amir Temur shoh ko‘chasi 15, Yunusobod tumani, Qarshi
+                  {t('location.streetAddress')}
                 </p>
               </div>
             </div>
@@ -85,7 +85,7 @@ export default function LocationPage() {
                   {t('location.workingHoursLabel')}
                 </p>
                 <p className="text-sm text-gray-500 dark:text-slate-400">
-                  24/7 ochiq
+                  {t('location.open247')}
                 </p>
               </div>
             </div>
@@ -120,26 +120,26 @@ export default function LocationPage() {
 
           <div className="relative mt-4 h-[420px] overflow-hidden rounded-[24px] border border-[#c8a15a]/30 shadow-xl ring-1 ring-black/5">
             <iframe
-              title="Origin Hotel joylashuvi"
+              title={t('location.mapAria')}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
               className="absolute inset-0 h-full w-full border-0"
               allowFullScreen
-              aria-label="OpenStreetMap hotel location"
+              aria-label={t('location.mapAria')}
             />
             <div className="absolute left-4 top-4 z-10 flex items-center gap-2.5 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95">
               <MapPin size={17} className="text-[#a77b32] dark:text-[#d6b36a]" aria-hidden="true" />
               <span>
                 <span className="block text-xs font-semibold text-slate-900 dark:text-white">Origin Hotel</span>
-                <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">Qarshi markazi</span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{t('location.cityCenter')}</span>
               </span>
             </div>
           </div>
 
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-400 dark:text-slate-500 mb-3 uppercase tracking-wider font-semibold">
-              To‘liq xaritada ko‘rish
+              {t('location.fullMap')}
             </p>
             <a
               href={googleMapsUrl}

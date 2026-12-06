@@ -12,14 +12,14 @@ import type { Transaction } from "@/types/finance";
 import { StorageService } from "@/services/storage";
 import TransactionModal from "@/components/finance/TransactionModal";
 import { ConfirmActionModal } from "@/components/common/ConfirmActionModal";
-import { useTranslation } from '@/i18n';
+import { translateFinanceDescription, useTranslation } from '@/i18n';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SimpleResponsiveTable } from "@/components/ui/ResponsiveTable";
 
 export default function Finance() {
-  const { t, translateCategory } = useTranslation();
+  const { t, locale, translateCategory } = useTranslation();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "income" | "expense">("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -48,7 +48,7 @@ export default function Finance() {
   const netProfit = totalIncome - totalExpense;
 
   const formatCurrency = (amount: number) =>
-    Math.abs(amount).toLocaleString('en-US') + " so'm";
+    Math.abs(amount).toLocaleString(locale) + " " + t("common.currency");
 
   const handleOpenAdd = (type: "income" | "expense") => {
     setModalType(type);
@@ -76,7 +76,7 @@ export default function Finance() {
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   return (
@@ -99,7 +99,7 @@ export default function Finance() {
             className="w-full sm:w-auto"
           >
             <Plus size={16} />
-            <span>Kirim qo‘shish</span>
+            <span>{t("finance.modalIncomeTitle")}</span>
           </Button>
           <Button
             type="button"
@@ -107,7 +107,7 @@ export default function Finance() {
             className="w-full sm:w-auto"
           >
             <Minus size={16} />
-            <span>Chiqim qo‘shish</span>
+            <span>{t("finance.modalExpenseTitle")}</span>
           </Button>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function Finance() {
         {/* Jami daromad */}
         <div className="group min-h-40 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-sm font-medium text-muted-foreground">Jami daromad (kirim)</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("finance.incomeTotalShort")}</p>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-emerald-400">
               <ArrowDownLeft className="h-4 w-4" />
             </div>
@@ -126,7 +126,7 @@ export default function Finance() {
             <p className="whitespace-nowrap text-xl font-semibold tracking-tight text-foreground tabular-nums sm:text-2xl">{formatCurrency(totalIncome)}</p>
             <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
-              {transactions.filter((tItem) => tItem.type === "income").length} ta amal
+              {t("finance.operationCount").replace("{n}", String(transactions.filter((tItem) => tItem.type === "income").length))}
             </span>
           </div>
         </div>
@@ -134,7 +134,7 @@ export default function Finance() {
         {/* Jami xarajat */}
         <div className="group min-h-40 rounded-xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-sm font-medium text-muted-foreground">Jami xarajat (chiqim)</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("finance.expenseTotalShort")}</p>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-red-400">
               <ArrowUpRight className="h-4 w-4" />
             </div>
@@ -143,7 +143,7 @@ export default function Finance() {
             <p className="whitespace-nowrap text-xl font-semibold tracking-tight text-foreground tabular-nums sm:text-2xl">{formatCurrency(totalExpense)}</p>
             <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
-              {transactions.filter((tItem) => tItem.type === "expense").length} ta amal
+              {t("finance.operationCount").replace("{n}", String(transactions.filter((tItem) => tItem.type === "expense").length))}
             </span>
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function Finance() {
             </p>
             <span className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-foreground/40" />
-              Kirim − chiqim
+              {t("status.income")} − {t("status.expense")}
             </span>
           </div>
         </div>
@@ -244,7 +244,7 @@ export default function Finance() {
                     </div>
                     <div className="col-span-2">
                       <p className="text-muted-foreground">{t('common.description')}</p>
-                      <p className="font-medium text-foreground truncate">{row.description}</p>
+                      <p className="font-medium text-foreground truncate">{translateFinanceDescription(row.description, locale)}</p>
                     </div>
                     <div className="col-span-2 flex items-center justify-between pt-2 border-t border-border/50">
                       <span className="font-semibold text-foreground">
@@ -274,7 +274,7 @@ export default function Finance() {
             <table className="w-full text-sm min-w-[820px]">
               <thead>
                 <tr className="border-b border-border bg-muted/50 text-left text-xs font-medium text-muted-foreground">
-                  <th className="px-6 py-4 font-medium">№</th>
+                  <th className="px-6 py-4 font-medium">{t("finance.number")}</th>
                   <th className="px-6 py-4 font-medium">{t('common.date')}</th>
                   <th className="px-6 py-4 font-medium">{t('common.type')}</th>
                   <th className="px-6 py-4 font-medium">{t('common.category')}</th>
@@ -315,7 +315,7 @@ export default function Finance() {
                         {translateCategory(row.category)}
                       </td>
                       <td className="max-w-xs truncate px-6 py-4 text-sm text-muted-foreground">
-                        {row.description}
+                        {translateFinanceDescription(row.description, locale)}
                       </td>
                       <td className="px-6 py-4 text-right font-medium text-sm whitespace-nowrap">
                         <span className="font-semibold text-foreground">

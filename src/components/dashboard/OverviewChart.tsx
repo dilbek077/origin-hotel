@@ -13,6 +13,7 @@ import {
 import type { Transaction } from "@/types/finance";
 import { Button } from "@/components/ui/button";
 import { BarChart3, TrendingUp } from "lucide-react";
+import { useTranslation } from "@/i18n";
 
 interface OverviewChartProps {
   transactions: Transaction[];
@@ -20,13 +21,12 @@ interface OverviewChartProps {
 
 export function OverviewChart({ transactions }: OverviewChartProps) {
   const [chartType, setChartType] = useState<"bar" | "area">("bar");
-
-  const months = [
-    "Yan", "Fev", "Mar", "Apr", "May", "Iyun",
-    "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"
-  ];
+  const { t, locale } = useTranslation();
 
   const currentYear = new Date().getFullYear();
+  const months = Array.from({ length: 12 }, (_, index) =>
+    new Date(currentYear, index, 1).toLocaleDateString(locale, { month: "short" }),
+  );
   const sampleIncome = [18500, 24200, 21800, 29400, 34100, 38900, 42500, 46000, 39800, 48200, 44000, 51200];
   const sampleExpense = [9200, 11400, 10200, 13800, 15100, 16900, 18200, 19400, 17500, 21000, 19800, 22400];
 
@@ -62,11 +62,11 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <span className="h-2.5 w-2.5 rounded-xs bg-foreground" />
-            Tushum
+            {t("dashboard.incomeLabel")}
           </span>
           <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <span className="h-2.5 w-2.5 rounded-xs bg-zinc-300 dark:bg-zinc-700" />
-            Xarajat
+            {t("dashboard.expenseLabel")}
           </span>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border p-0.5 bg-muted/40">
@@ -77,7 +77,7 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
             className="h-7 px-2.5 text-xs font-medium"
           >
             <BarChart3 className="mr-1 h-3.5 w-3.5" />
-            Ustunli
+            {t("dashboard.chartBar")}
           </Button>
           <Button
             variant={chartType === "area" ? "secondary" : "ghost"}
@@ -86,7 +86,7 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
             className="h-7 px-2.5 text-xs font-medium"
           >
             <TrendingUp className="mr-1 h-3.5 w-3.5" />
-            Chiziqli
+            {t("dashboard.chartLine")}
           </Button>
         </div>
       </div>
@@ -127,24 +127,24 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-xs bg-foreground" />
-                            Tushum:
+                            {t("dashboard.incomeLabel")}:
                           </span>
                           <span className="font-semibold">
-                            {(data.tushum * 1000).toLocaleString("uz-UZ")} so'm
+                            {(data.tushum * 1000).toLocaleString(locale)} {t("common.currency")}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-muted-foreground">
                             <span className="h-2 w-2 rounded-xs bg-zinc-400" />
-                            Xarajat:
+                            {t("dashboard.expenseLabel")}:
                           </span>
                           <span className="font-semibold text-muted-foreground">
-                            {(data.xarajat * 1000).toLocaleString("uz-UZ")} so'm
+                            {(data.xarajat * 1000).toLocaleString(locale)} {t("common.currency")}
                           </span>
                         </div>
                         <div className="mt-1.5 border-t border-border pt-1.5 flex items-center justify-between gap-4 font-medium text-emerald-600 dark:text-emerald-400">
-                          <span>Sof foyda:</span>
-                          <span>{(data.sof * 1000).toLocaleString("uz-UZ")} so'm</span>
+                          <span>{t("dashboard.netProfitLabel")}:</span>
+                          <span>{(data.sof * 1000).toLocaleString(locale)} {t("common.currency")}</span>
                         </div>
                       </div>
                     </div>
@@ -203,19 +203,19 @@ export function OverviewChart({ transactions }: OverviewChartProps) {
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-xs bg-foreground" />
-                            Tushum:
+                            {t("dashboard.incomeLabel")}:
                           </span>
                           <span className="font-semibold">
-                            {(data.tushum * 1000).toLocaleString("uz-UZ")} so'm
+                            {(data.tushum * 1000).toLocaleString(locale)} {t("common.currency")}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-muted-foreground">
                             <span className="h-2 w-2 rounded-xs bg-zinc-400" />
-                            Xarajat:
+                            {t("dashboard.expenseLabel")}:
                           </span>
                           <span className="font-semibold text-muted-foreground">
-                            {(data.xarajat * 1000).toLocaleString("uz-UZ")} so'm
+                            {(data.xarajat * 1000).toLocaleString(locale)} {t("common.currency")}
                           </span>
                         </div>
                       </div>

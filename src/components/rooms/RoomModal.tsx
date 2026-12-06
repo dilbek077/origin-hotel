@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +8,6 @@ import { z } from "zod";
 import Modal from "@/components/common/Modal";
 import type { Room, RoomStatus, RoomType } from "@/types/room";
 import { useTranslation } from "@/i18n";
-import { useTheme } from "@/theme";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -17,21 +16,23 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/useToast";
+import { getRoomCapacityCount } from "@/i18n";
+import { useTheme } from "@/theme";
 
 const ROOM_TYPES: RoomType[] = ["Standart", "Deluxe", "Suite", "President"];
 const ROOM_STATUSES: RoomStatus[] = ["Bo'sh", "Band", "Tozalashda", "Ta'mirda"];
 
-const roomSchema = z.object({
-  number: z.string().min(1, "Xona raqami kiritilishi shart"),
+const createRoomSchema = (t: (key: string) => string) => z.object({
+  number: z.string().min(1, t("rooms.validation.number")),
   type: z.enum(ROOM_TYPES),
-  pricePerNight: z.number().min(1000, "Narx 1000 so'mdan kam bo'lmasligi kerak"),
-  capacity: z.string().min(1, "Sig'im kiritilishi shart"),
+  pricePerNight: z.number().min(1000, t("rooms.validation.price")),
+  capacity: z.string().min(1, t("rooms.validation.capacity")),
   status: z.enum(ROOM_STATUSES),
-  floor: z.number().min(1, "Qavat 1 dan kam bo'lmasligi kerak").max(20, "Qavat 20 dan ko'p bo'lmasligi kerak"),
-  imageUrl: z.string().url("Noto'g'ri rasm URL manzili").optional().or(z.literal("")),
+  floor: z.number().min(1, t("rooms.validation.floorMin")).max(20, t("rooms.validation.floorMax")),
+  imageUrl: z.string().url(t("rooms.validation.imageUrl")).optional().or(z.literal("")),
 });
 
-type RoomFormData = z.infer<typeof roomSchema>;
+type RoomFormData = z.infer<ReturnType<typeof createRoomSchema>>;
 
 interface RoomModalProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ export default function RoomModal({
 }: RoomModalProps) {
   const { t, translateStatus, translateRoomType } = useTranslation();
   const { isDark } = useTheme();
+  const roomSchema = useMemo(() => createRoomSchema(t), [t]);
   const { success: toastSuccess, error: toastError } = useToast();
 
   const {
@@ -62,7 +64,7 @@ export default function RoomModal({
       number: "",
       type: "Standart",
       pricePerNight: 350000,
-      capacity: "2 kishilik",
+      capacity: "2",
       status: "Bo'sh",
       floor: 1,
       imageUrl: "",
@@ -77,7 +79,7 @@ export default function RoomModal({
         number: initialData.number,
         type: initialData.type,
         pricePerNight: initialData.pricePerNight,
-        capacity: initialData.capacity,
+        capacity: getRoomCapacityCount(initialData.capacity) ?? initialData.capacity,
         status: initialData.status,
         floor: initialData.floor,
         imageUrl: initialData.imageUrl || "",
@@ -90,7 +92,7 @@ export default function RoomModal({
         number: "",
         type: "Standart",
         pricePerNight: 350000,
-        capacity: "2 kishilik",
+        capacity: "2",
         status: "Bo'sh",
         floor: 1,
         imageUrl: "",
@@ -105,24 +107,24 @@ export default function RoomModal({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toastError("Xato", "Iltimos, rasm faylini tanlang.");
+      toastError(t("common.error"), t("rooms.validation.imageOnly"));
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      toastError("Xato", "Rasm hajmi 8 MB dan oshmasligi kerak.");
+      toastError(t("common.error"), t("rooms.validation.imageTooLarge"));
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => toastError("Xato", "Rasmni o'qib bo'lmadi. Boshqa faylni tanlang.");
+    reader.onerror = () => toastError(t("common.error"), t("rooms.validation.imageRead"));
     reader.onload = () => {
       if (typeof reader.result !== "string") {
-        toastError("Xato", "Rasmni o'qib bo'lmadi. Boshqa faylni tanlang.");
+        toastError(t("common.error"), t("rooms.validation.imageRead"));
         return;
       }
 
       const sourceImage = new Image();
-      sourceImage.onerror = () => toastError("Xato", "Rasmni ochib bo'lmadi. Boshqa faylni tanlang.");
+      sourceImage.onerror = () => toastError(t("common.error"), t("rooms.validation.imageOpen"));
       sourceImage.onload = () => {
         try {
           const scale = Math.min(1, 900 / sourceImage.width, 600 / sourceImage.height);
@@ -131,7 +133,7 @@ export default function RoomModal({
           canvas.height = Math.max(1, Math.round(sourceImage.height * scale));
           const context = canvas.getContext("2d");
           if (!context) {
-            toastError("Xato", "Rasmni tayyorlab bo'lmadi. Boshqa faylni tanlang.");
+            toastError(t("common.error"), t("rooms.validation.imagePrepare"));
             return;
           }
 
@@ -147,14 +149,14 @@ export default function RoomModal({
             canvas.height = Math.round(canvas.height * 0.8);
           }
           if (!compressedImage || compressedImage.length > 160_000) {
-            toastError("Xato", "Rasmni yetarlicha kichraytirib bo'lmadi. Boshqa rasm tanlang.");
+            toastError(t("common.error"), t("rooms.validation.imageCompress"));
             return;
           }
 
           setImagePreview(compressedImage);
           setValue("imageUrl", compressedImage);
         } catch {
-          toastError("Xato", "Rasmni tayyorlab bo'lmadi. Boshqa faylni tanlang.");
+          toastError(t("common.error"), t("rooms.validation.imagePrepare"));
         }
       };
       sourceImage.src = reader.result;
@@ -163,13 +165,15 @@ export default function RoomModal({
   };
 
   const onSubmit = async (data: RoomFormData) => {
+    const capacityCount = getRoomCapacityCount(data.capacity);
+    const capacity = capacityCount ? `${capacityCount} kishilik` : data.capacity.trim() || "1 kishilik";
     const payload = initialData
       ? {
           ...initialData,
           number: data.number.trim(),
           type: data.type,
           pricePerNight: data.pricePerNight,
-          capacity: data.capacity.trim() || "1 kishilik",
+          capacity,
           status: data.status,
           floor: data.floor,
           imageUrl: data.imageUrl || undefined,
@@ -178,7 +182,7 @@ export default function RoomModal({
           number: data.number.trim(),
           type: data.type,
           pricePerNight: data.pricePerNight,
-          capacity: data.capacity.trim() || "1 kishilik",
+          capacity,
           status: data.status,
           floor: data.floor,
           imageUrl: data.imageUrl || undefined,
@@ -187,13 +191,13 @@ export default function RoomModal({
     try {
       const res = onSave(payload);
       if (!res.success) {
-        toastError("Xatolik", res.error || "Xatolik yuz berdi");
+        toastError(t("common.error"), res.error || t("common.error"));
       } else {
-        toastSuccess("Muvaffaqiyat", initialData ? "Xona yangilandi" : "Xona qo'shildi");
+        toastSuccess(t("common.success"), initialData ? t("rooms.updated") : t("rooms.added"));
         onClose();
       }
     } catch (saveError) {
-      toastError("Xatolik", saveError instanceof Error ? saveError.message : "Xonani saqlashda xatolik yuz berdi.");
+      toastError(t("common.error"), saveError instanceof Error ? saveError.message : t("common.saveFailed"));
     }
   };
 
@@ -273,7 +277,7 @@ export default function RoomModal({
           <label className={labelClass}>{t('rooms.capacity')}</label>
           <input
             {...register("capacity")}
-            placeholder="2 kishilik"
+            placeholder={t("rooms.capacityExample")}
             className={inputClass(!!errors.capacity)}
           />
           {errors.capacity && <p className={errorClass}>{errors.capacity.message}</p>}
@@ -293,10 +297,10 @@ export default function RoomModal({
       </div>
 
       <div>
-        <label className={labelClass}>Xona rasmi</label>
+        <label className={labelClass}>{t("rooms.photo")}</label>
         {imagePreview ? (
           <div className={`relative overflow-hidden rounded-xl border ${isDark ? "border-slate-700" : "border-slate-300"}`}>
-            <img src={imagePreview} alt="Xona rasmi" className="h-48 w-full object-cover" />
+            <img src={imagePreview} alt={t("rooms.photo")} className="h-48 w-full object-cover" />
             <button
               type="button"
               onClick={() => {
@@ -312,7 +316,7 @@ export default function RoomModal({
         ) : (
           <label className={`flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition ${isDark ? "border-slate-700 bg-[#0e1215] text-slate-400 hover:border-slate-500 hover:text-slate-200" : "border-slate-300 bg-slate-50 text-slate-500 hover:border-slate-400 hover:text-slate-700"}`}>
             <ImagePlus size={22} />
-            <span>Rasm tanlash (8 MB gacha)</span>
+            <span>{t("rooms.choosePhoto")}</span>
             <input
               type="file"
               accept="image/*"
@@ -340,10 +344,14 @@ export default function RoomModal({
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <SheetContent
           side="right"
-          className={`h-full w-full overflow-y-auto border-l p-6 sm:max-w-[620px] ${isDark ? "border-slate-800 bg-[#090d10] text-white" : "border-slate-200 bg-white text-slate-900"}`}
+          className={`app-modal-content h-full w-full overflow-y-auto border-l p-6 sm:max-w-[620px] ${
+            isDark
+              ? "border-zinc-800 bg-zinc-950 text-zinc-50"
+              : "border-gray-200 bg-white text-gray-900"
+          }`}
         >
           <SheetHeader className="mb-2 p-0 pr-10">
-            <SheetTitle className={`text-xl ${isDark ? "text-white" : "text-slate-900"}`}>
+            <SheetTitle className={`text-xl ${isDark ? "text-zinc-50" : "text-gray-900"}`}>
               {t('rooms.modalTitleEdit')}
             </SheetTitle>
           </SheetHeader>
@@ -359,7 +367,6 @@ export default function RoomModal({
       onClose={onClose}
       title={t('rooms.modalTitleAdd')}
       maxWidth="max-w-[620px]"
-      variant="dark"
     >
       {form}
     </Modal>

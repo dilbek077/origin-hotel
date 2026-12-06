@@ -18,7 +18,11 @@ import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from '@/i18n';
 import { useToast } from '@/hooks/useToast';
-import { readProfileSettings, saveProfileSettings } from '@/services/profileSettings';
+import {
+  getAccountScopedStorageKey,
+  readProfileSettings,
+  saveProfileSettings,
+} from '@/services/profileSettings';
 
 const SECURITY_PREFERENCES_KEY = 'origin_profile_security_preferences';
 
@@ -29,7 +33,9 @@ interface SecurityPreferences {
 
 function readSecurityPreferences(): SecurityPreferences {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(SECURITY_PREFERENCES_KEY) ?? 'null');
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(getAccountScopedStorageKey(SECURITY_PREFERENCES_KEY)) ?? 'null',
+    );
     if (typeof saved !== 'object' || saved === null) {
       return { twoFactorEnabled: true, smsEnabled: false };
     }
@@ -45,7 +51,7 @@ function readSecurityPreferences(): SecurityPreferences {
   }
 }
 
-function getCurrentBrowser(): string {
+function getCurrentBrowser(t: (key: string) => string): string {
   const userAgent = navigator.userAgent;
   const browser = /Edg\//.test(userAgent)
     ? 'Edge'
@@ -55,7 +61,7 @@ function getCurrentBrowser(): string {
         ? 'Chrome'
         : /Safari\//.test(userAgent)
           ? 'Safari'
-          : 'Brauzer';
+          : t('profile.browser');
   const device = /Windows/.test(userAgent)
     ? 'Windows'
     : /Android/.test(userAgent)
@@ -66,13 +72,13 @@ function getCurrentBrowser(): string {
           ? 'macOS'
           : /Linux/.test(userAgent)
             ? 'Linux'
-            : 'Qurilma';
+            : t('profile.device');
 
   return `${device} · ${browser}`;
 }
 
 export default function Profile() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const toast = useToast();
   const [profile, setProfile] = useState(readProfileSettings);
   const [security, setSecurity] = useState(readSecurityPreferences);
@@ -108,11 +114,11 @@ export default function Profile() {
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Faqat rasm faylini tanlang.');
+      toast.error(t('profile.avatarTypeError'));
       return;
     }
     if (file.size > 1024 * 1024) {
-      toast.error('Rasm hajmi 1 MB dan oshmasligi kerak.');
+      toast.error(t('profile.avatarSizeError'));
       return;
     }
 
@@ -125,13 +131,13 @@ export default function Profile() {
           setProfile((current) => ({ ...current, avatar }));
         } catch (error) {
           console.error('Profil rasmini saqlab bo‘lmadi:', error);
-          toast.error('Profil rasmini saqlab bo‘lmadi. Qayta urinib ko‘ring.');
+          toast.error(t('profile.avatarSaveError'));
         }
       } else {
-        toast.error('Rasmni yuklab bo‘lmadi.');
+        toast.error(t('profile.avatarLoadError'));
       }
     };
-    reader.onerror = () => toast.error('Rasmni o‘qishda xatolik yuz berdi.');
+    reader.onerror = () => toast.error(t('profile.avatarReadError'));
     reader.readAsDataURL(file);
   };
 
@@ -140,7 +146,10 @@ export default function Profile() {
     const savedProfile = { ...profile, fullName: profile.fullName.trim() };
     try {
       saveProfileSettings(savedProfile);
-      localStorage.setItem(SECURITY_PREFERENCES_KEY, JSON.stringify(security));
+      localStorage.setItem(
+        getAccountScopedStorageKey(SECURITY_PREFERENCES_KEY),
+        JSON.stringify(security),
+      );
       setProfile(savedProfile);
       setSaveSuccess(true);
       toast.success(`${t('nav.profile')} ${t('common.saved')}`);
@@ -148,17 +157,17 @@ export default function Profile() {
     } catch (error) {
       console.error('Profil sozlamalarini saqlab bo‘lmadi:', error);
       setSaveSuccess(false);
-      toast.error('Profil sozlamalarini saqlab bo‘lmadi. Qayta urinib ko‘ring.');
+      toast.error(t('profile.saveError'));
     }
   };
 
   const handlePasswordSubmit = () => {
-    toast.info('Parolni o‘zgartirish uchun server autentifikatsiyasi kerak. Bu loyiha hozircha faqat demo kirishdan foydalanadi.');
+    toast.info(t('profile.passwordServerRequired'));
     setPasswordFields({ current: '', next: '', confirm: '' });
   };
 
-  const browserName = getCurrentBrowser();
-  const lastActivity = new Intl.DateTimeFormat(undefined, {
+  const browserName = getCurrentBrowser(t);
+  const lastActivity = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date());
@@ -183,7 +192,7 @@ export default function Profile() {
                 <div className="flex flex-row items-center gap-4 sm:flex-col sm:justify-center">
                   <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-primary/80 bg-muted text-2xl font-semibold text-primary">
                     {profile.avatar ? (
-                      <img src={profile.avatar} alt="Profil rasmi" className="size-full object-cover" />
+                      <img src={profile.avatar} alt={t('profile.avatarAlt')} className="size-full object-cover" />
                     ) : (
                       initials
                     )}
@@ -191,22 +200,22 @@ export default function Profile() {
                   <div className="flex flex-col items-start gap-2 sm:items-center">
                     <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground">
                       <ImagePlus size={14} />
-                      Rasmni o‘zgartirish
+                      {t('profile.changeAvatar')}
                       <input
                         type="file"
                         accept="image/*"
                         className="sr-only"
                         onChange={handleAvatarChange}
-                        aria-label="Profil rasmini tanlash"
+                        aria-label={t('profile.chooseAvatar')}
                       />
                     </label>
-                    <span className="text-[11px] text-muted-foreground">PNG yoki JPG, 1 MB gacha</span>
+                    <span className="text-[11px] text-muted-foreground">{t('profile.avatarHint')}</span>
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className={fieldClass}>
-                    <label htmlFor="profile-first-name" className={labelClass}>Ism</label>
+                    <label htmlFor="profile-first-name" className={labelClass}>{t('profile.firstName')}</label>
                     <input
                       id="profile-first-name"
                       required
@@ -217,7 +226,7 @@ export default function Profile() {
                     />
                   </div>
                   <div className={fieldClass}>
-                    <label htmlFor="profile-family-name" className={labelClass}>Familiya</label>
+                    <label htmlFor="profile-family-name" className={labelClass}>{t('profile.lastName')}</label>
                     <input
                       id="profile-family-name"
                       value={familyName}
@@ -257,8 +266,8 @@ export default function Profile() {
                   <ShieldCheck size={18} />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold">Xavfsizlik markazi</h2>
-                  <p className="text-xs text-muted-foreground">Parol va tasdiqlash sozlamalari</p>
+                  <h2 className="text-sm font-semibold">{t('profile.securityCenter')}</h2>
+                  <p className="text-xs text-muted-foreground">{t('profile.passwordSettings')}</p>
                 </div>
               </div>
               <div className="space-y-4 p-5 sm:p-6">
@@ -266,8 +275,8 @@ export default function Profile() {
                   <input
                     type="password"
                     autoComplete="current-password"
-                    placeholder="Joriy parol"
-                    aria-label="Joriy parol"
+                    placeholder={t('profile.currentPassword')}
+                    aria-label={t('profile.currentPassword')}
                     value={passwordFields.current}
                     onChange={(event) => setPasswordFields({ ...passwordFields, current: event.target.value })}
                     className={inputClass}
@@ -275,8 +284,8 @@ export default function Profile() {
                   <input
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Yangi parol"
-                    aria-label="Yangi parol"
+                    placeholder={t('profile.newPassword')}
+                    aria-label={t('profile.newPassword')}
                     value={passwordFields.next}
                     onChange={(event) => setPasswordFields({ ...passwordFields, next: event.target.value })}
                     className={inputClass}
@@ -284,37 +293,37 @@ export default function Profile() {
                   <input
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Parolni tasdiqlash"
-                    aria-label="Parolni tasdiqlash"
+                    placeholder={t('profile.confirmPassword')}
+                    aria-label={t('profile.confirmPassword')}
                     value={passwordFields.confirm}
                     onChange={(event) => setPasswordFields({ ...passwordFields, confirm: event.target.value })}
                     className={inputClass}
                   />
                   <Button type="button" variant="outline" size="sm" className="w-full" onClick={handlePasswordSubmit}>
                     <KeyRound size={14} />
-                    Parolni o‘zgartirish
+                    {t('profile.changePassword')}
                   </Button>
                 </div>
 
                 <div className="space-y-3 border-t border-border pt-4">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm">Ikki bosqichli himoya (2FA)</span>
+                    <span className="text-sm">{t('profile.twoFactor')}</span>
                     <Switch
                       checked={security.twoFactorEnabled}
                       onCheckedChange={(checked) => setSecurity({ ...security, twoFactorEnabled: checked })}
-                      aria-label="Ikki bosqichli himoyani yoqish"
+                      aria-label={t('profile.enableTwoFactor')}
                     />
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm">SMS orqali tasdiqlash</span>
+                    <span className="text-sm">{t('profile.smsVerification')}</span>
                     <Switch
                       checked={security.smsEnabled}
                       onCheckedChange={(checked) => setSecurity({ ...security, smsEnabled: checked })}
-                      aria-label="SMS orqali tasdiqlashni yoqish"
+                      aria-label={t('profile.enableSms')}
                     />
                   </div>
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    Tasdiqlash sozlamalari brauzerda saqlanadi. Haqiqiy 2FA va parol boshqaruvi server ulanishini talab qiladi.
+                    {t('profile.securityDemoNote')}
                   </p>
                 </div>
               </div>
@@ -323,7 +332,7 @@ export default function Profile() {
             <Card className={cardClass}>
               <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
                 <Laptop size={18} className="text-muted-foreground" />
-                <h2 className="text-sm font-semibold">Faol seanslar</h2>
+                <h2 className="text-sm font-semibold">{t('profile.activeSessions')}</h2>
               </div>
               <div className="flex items-center justify-between gap-4 p-5 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
@@ -332,11 +341,11 @@ export default function Profile() {
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{browserName}</p>
-                    <p className="text-xs text-muted-foreground">Ushbu qurilma · Hozir faol</p>
+                    <p className="text-xs text-muted-foreground">{t('profile.currentDevice')}</p>
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Joriy seans
+                  {t('profile.currentSession')}
                 </span>
               </div>
             </Card>
@@ -344,16 +353,16 @@ export default function Profile() {
             <Card className={cardClass}>
               <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
                 <Activity size={18} className="text-muted-foreground" />
-                <h2 className="text-sm font-semibold">Faollik jurnali</h2>
+                <h2 className="text-sm font-semibold">{t('profile.activityLog')}</h2>
               </div>
               <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 p-5 text-xs sm:px-6">
-                <span className="font-semibold text-muted-foreground">Sana va vaqt</span>
-                <span className="font-semibold text-muted-foreground">Faoliyat</span>
+                <span className="font-semibold text-muted-foreground">{t('profile.dateTime')}</span>
+                <span className="font-semibold text-muted-foreground">{t('profile.activity')}</span>
                 <span className="flex items-center gap-1.5 text-muted-foreground">
                   <Clock3 size={13} />
                   {lastActivity}
                 </span>
-                <span>Profil sahifasiga kirdi</span>
+                <span>{t('profile.visited')}</span>
               </div>
             </Card>
 
@@ -361,16 +370,16 @@ export default function Profile() {
               <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
                 <div className="flex items-center gap-3">
                   <KeyRound size={18} className="text-muted-foreground" />
-                  <h2 className="text-sm font-semibold">API kalitlari</h2>
+                  <h2 className="text-sm font-semibold">{t('profile.apiKeys')}</h2>
                 </div>
                 <Button type="button" variant="outline" size="sm" disabled>
-                  Yangi kalit yaratish
+                  {t('profile.createApiKey')}
                 </Button>
               </div>
               <div className="p-5 sm:px-6">
-                <p className="text-xs font-medium">API kalitlari</p>
+                <p className="text-xs font-medium">{t('profile.apiKeys')}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  API kalitlarini yaratish va boshqarish server funksiyasi mavjud bo‘lganda yoqiladi.
+                  {t('profile.apiUnavailable')}
                 </p>
               </div>
             </Card>
@@ -378,10 +387,10 @@ export default function Profile() {
             <Card className={cardClass}>
               <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
                 <LifeBuoy size={18} className="text-muted-foreground" />
-                <h2 className="text-sm font-semibold">Yordam va ma’lumot</h2>
+                <h2 className="text-sm font-semibold">{t('profile.helpInfo')}</h2>
               </div>
               <p className="p-5 text-xs leading-relaxed text-muted-foreground sm:px-6">
-                Profil va xavfsizlik sozlamalari ushbu brauzerda saqlanadi. Hisob xavfsizligiga oid haqiqiy amallar server orqali bajarilishi kerak.
+                {t('profile.serverSecurityNote')}
               </p>
             </Card>
           </div>

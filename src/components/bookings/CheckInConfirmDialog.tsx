@@ -3,6 +3,7 @@ import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Modal from "@/components/common/Modal";
 import type { Booking } from "@/types/booking";
+import { useTranslation } from "@/i18n";
 
 interface CheckInConfirmDialogProps {
   booking: Booking | null;
@@ -15,6 +16,7 @@ export function CheckInConfirmDialog({
   onOpenChange,
   onConfirm,
 }: CheckInConfirmDialogProps) {
+  const { t } = useTranslation();
   const [error, setError] = useState("");
 
   const handleOpenChange = (open: boolean) => {
@@ -28,7 +30,7 @@ export function CheckInConfirmDialog({
       setError("");
       onOpenChange(false);
     } else {
-      setError("Check-in amalga oshmadi. Bron ma’lumotini tekshirib, qayta urinib ko‘ring.");
+      setError(t("bookings.checkInFailed"));
     }
   };
 
@@ -36,25 +38,25 @@ export function CheckInConfirmDialog({
     <Modal
       isOpen={booking !== null}
       onClose={() => handleOpenChange(false)}
-      title="Check-inni tasdiqlash"
+      title={t("bookings.checkInTitle")}
       maxWidth="max-w-md"
     >
       <div className="space-y-5">
         <p className="text-sm text-muted-foreground">
-          Mehmonni ro‘yxatga olib, xonani band holatiga o‘tkazmoqchimisiz?
+          {t("bookings.checkInDescription")}
         </p>
         {booking && (
           <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm">
             <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">Mehmon</span>
+              <span className="text-muted-foreground">{t("dashboard.guest")}</span>
               <span className="text-right font-medium">{booking.guest}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">Xona</span>
+              <span className="text-muted-foreground">{t("dashboard.room")}</span>
               <span className="text-right font-medium">{booking.room}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">Kelish sanasi</span>
+              <span className="text-muted-foreground">{t("bookings.checkIn")}</span>
               <span className="text-right font-medium">{booking.checkIn}</span>
             </div>
           </div>
@@ -64,11 +66,11 @@ export function CheckInConfirmDialog({
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-            Bekor qilish
+            {t("common.cancel")}
           </Button>
           <Button type="button" onClick={handleConfirm} disabled={!booking}>
             <LogIn className="h-4 w-4" />
-            Check-in qilish
+            {t("bookings.checkInAction")}
           </Button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/i18n";
 interface ResponsiveTableProps {
   children: React.ReactNode;
   minWidth?: string;
@@ -20,8 +21,10 @@ export function ResponsiveTable({ children, minWidth = "980px", className = "" }
 }
 
 export function SimpleResponsiveTable({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const { t } = useTranslation();
+
   return (
-    <div className={`overflow-x-auto ${className}`} role="region" aria-label="Scrollable table" tabIndex={0}>
+    <div className={`overflow-x-auto ${className}`} role="region" aria-label={t("table.scrollableRegion")} tabIndex={0}>
       {children}
     </div>
   );

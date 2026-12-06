@@ -9,12 +9,12 @@ import type { Booking, BookingStatus } from "@/types/booking";
 import type { Room } from "@/types/room";
 import type { Guest } from "@/types/guest";
 import { useTranslation } from "@/i18n";
-import { useTheme } from "@/theme";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { Calendar, CheckCircle, XCircle, Minus } from "lucide-react";
 import { StorageService } from "@/services/storage";
+import { useTheme } from "@/theme";
 
 const BOOKING_STATUSES: BookingStatus[] = [
   "Kutilmoqda",
@@ -24,20 +24,20 @@ const BOOKING_STATUSES: BookingStatus[] = [
   "Bekor",
 ];
 
-const bookingSchema = z.object({
-  guestId: z.number().min(1, "Mehmon tanlanishi shart"),
-  roomId: z.number().min(1, "Xona tanlanishi shart"),
-  checkIn: z.string().min(1, "Kelish sanasi kiritilishi shart"),
-  checkOut: z.string().min(1, "Ketish sanasi kiritilishi shart"),
+const createBookingSchema = (t: (key: string) => string) => z.object({
+  guestId: z.number().min(1, t("bookings.validation.guest")),
+  roomId: z.number().min(1, t("bookings.validation.room")),
+  checkIn: z.string().min(1, t("bookings.validation.checkIn")),
+  checkOut: z.string().min(1, t("bookings.validation.checkOut")),
   status: z.enum(BOOKING_STATUSES),
-  price: z.number().min(0, "Narx manfiy bo'lishi mumkin emas"),
+  price: z.number().min(0, t("bookings.validation.price")),
   notes: z.string().optional(),
 }).refine((data) => new Date(data.checkOut) > new Date(data.checkIn), {
-  message: "Ketish sanasi kelish sanasidan keyin bo'lishi shart",
+  message: t("bookings.validation.dateOrder"),
   path: ["checkOut"],
 });
 
-type BookingFormData = z.infer<typeof bookingSchema>;
+type BookingFormData = z.infer<ReturnType<typeof createBookingSchema>>;
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -56,14 +56,16 @@ export default function BookingModal({
   rooms,
   guests,
 }: BookingModalProps) {
-  const { t, translateStatus, translateRoomType } = useTranslation();
+  const { t, locale, translateStatus, translateRoomType } = useTranslation();
   const { isDark } = useTheme();
+  const bookingSchema = useMemo(() => createBookingSchema(t), [t]);
   const { success: toastSuccess, error: toastError } = useToast();
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<BookingFormData>({
@@ -104,7 +106,7 @@ export default function BookingModal({
     return allBookings.filter((b) => {
       if (excludeBookingId && b.id === excludeBookingId) return false;
       if (b.roomId !== roomId) return false;
-      if (b.status === "Bekor") return false;
+      if (b.status === "Bekor" || b.status === "Tugatilgan") return false;
       // Check date overlap
       return !(new Date(b.checkOut) <= new Date(checkIn) || new Date(b.checkIn) >= new Date(checkOut));
     });
@@ -141,10 +143,17 @@ export default function BookingModal({
   };
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const nextThreeDays = new Date();
     nextThreeDays.setDate(nextThreeDays.getDate() + 3);
+    const defaultCheckIn = tomorrow.toISOString().split("T")[0];
+    const defaultCheckOut = nextThreeDays.toISOString().split("T")[0];
+    const defaultRoom =
+      rooms.find((room) => StorageService.checkRoomAvailability(room.id, defaultCheckIn, defaultCheckOut)) ||
+      rooms[0];
 
     if (initialData) {
       reset({
@@ -159,22 +168,27 @@ export default function BookingModal({
     } else {
       reset({
         guestId: guests[0]?.id || 0,
-        roomId: rooms[0]?.id || 0,
-        checkIn: tomorrow.toISOString().split("T")[0],
-        checkOut: nextThreeDays.toISOString().split("T")[0],
+        roomId: defaultRoom?.id || 0,
+        checkIn: defaultCheckIn,
+        checkOut: defaultCheckOut,
         status: "Kutilmoqda",
-        price: autoPrice,
+        price: (defaultRoom?.pricePerNight || 350000) * calculateNights(defaultCheckIn, defaultCheckOut),
         notes: "",
       });
     }
-  }, [initialData, isOpen, guests, rooms, reset, autoPrice]);
+  }, [initialData, isOpen, guests, rooms, reset]);
+
+  useEffect(() => {
+    if (!isOpen || initialData || !roomId || !checkIn || !checkOut) return;
+    setValue("price", autoPrice);
+  }, [autoPrice, checkIn, checkOut, initialData, isOpen, roomId, setValue]);
 
   const onSubmit = (data: BookingFormData) => {
     const currentGuest = guests.find((g) => g.id === data.guestId);
     const currentRoom = rooms.find((r) => r.id === data.roomId);
 
     if (!currentGuest || !currentRoom) {
-      toastError("Xato", "Mehmon yoki xona topilmadi");
+      toastError(t("common.error"), t("bookings.guestNotFound"));
       return;
     }
 
@@ -207,9 +221,9 @@ export default function BookingModal({
 
     const res = onSave(payload);
     if (!res.success) {
-      toastError("Xatolik", res.error || "Xatolik yuz berdi");
+      toastError(t("common.error"), res.error || t("common.error"));
     } else {
-      toastSuccess("Muvaffaqiyat", initialData ? "Bron yangilandi" : "Bron yaratildi");
+      toastSuccess(t("common.success"), initialData ? t("bookings.updated") : t("bookings.created"));
       onClose();
     }
   };
@@ -232,6 +246,7 @@ export default function BookingModal({
       onClose={onClose}
       title={initialData ? t('bookings.modalTitleEdit') : t('bookings.modalTitleAdd')}
       maxWidth="max-w-xl"
+      bodyClassName="p-4 sm:p-6"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {errors.checkOut && (
@@ -240,7 +255,7 @@ export default function BookingModal({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={labelClass}>
               {t('bookings.selectGuest')} *
@@ -260,7 +275,7 @@ export default function BookingModal({
 
           <div>
             <label className={labelClass}>
-              Telefon raqami
+              {t("bookings.phoneNumber")}
             </label>
             <input
               type="text"
@@ -282,7 +297,7 @@ export default function BookingModal({
           >
             {rooms.map((r) => (
               <option key={r.id} value={r.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
-                #{r.number} - {translateRoomType(r.type)} ({r.capacity}) - {r.pricePerNight.toLocaleString()} {t('common.currency')}
+                #{r.number} - {translateRoomType(r.type)} ({r.capacity}) - {r.pricePerNight.toLocaleString(locale)} {t('common.currency')}
               </option>
             ))}
           </select>
@@ -309,7 +324,7 @@ export default function BookingModal({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1.5" role="list" aria-label="Kelish-ketish kunlari">
+            <div className="flex flex-wrap gap-1.5" role="list" aria-label={t("bookings.calendarDays")}>
               {calendarDays.map((day, idx) => {
                 const status = getDayStatus(day);
                 const dayStyles = {
@@ -324,9 +339,9 @@ export default function BookingModal({
                     key={idx}
                     className={`flex flex-col items-center gap-1 rounded-lg border px-3 py-2 min-w-[48px] ${style}`}
                     role="listitem"
-                    aria-label={day.toLocaleDateString('uz-UZ', { weekday: 'short', day: 'numeric', month: 'short' })}
+                    aria-label={day.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
                   >
-                    <span className="text-[10px] font-medium">{day.toLocaleDateString('uz-UZ', { weekday: 'short' })}</span>
+                    <span className="text-[10px] font-medium">{day.toLocaleDateString(locale, { weekday: 'short' })}</span>
                     <span className="text-sm font-semibold">{day.getDate()}</span>
                     <span className="text-[10px] opacity-80">
                       {status === "checkin" && <CheckCircle className="h-3 w-3" />}
@@ -339,15 +354,15 @@ export default function BookingModal({
             </div>
 
             <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-emerald-500/10 text-emerald-600"><CheckCircle className="h-2.5 w-2.5" /> {t('bookings.checkIn')}</span>
-              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-amber-500/10 text-amber-600"><XCircle className="h-2.5 w-2.5" /> {t('bookings.checkOut')}</span>
-              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-sky-500/10 text-sky-600"><Minus className="h-2.5 w-2.5" /> {t('bookings.stayDays')}</span>
+              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-emerald-500/10 text-emerald-400"><CheckCircle className="h-2.5 w-2.5" /> {t('bookings.checkIn')}</span>
+              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-amber-500/10 text-amber-400"><XCircle className="h-2.5 w-2.5" /> {t('bookings.checkOut')}</span>
+              <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-sky-500/10 text-sky-400"><Minus className="h-2.5 w-2.5" /> {t('bookings.stayDays')}</span>
               <span className="flex items-center gap-1 rounded px-2 py-0.5 bg-muted text-muted-foreground">{t('bookings.freeDays')}</span>
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={labelClass}>
               {t('bookings.checkIn')} *
@@ -373,7 +388,7 @@ export default function BookingModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={labelClass}>
               {t('common.status')}
@@ -400,10 +415,6 @@ export default function BookingModal({
               type="number"
               min={0}
               className={inputClass(!!errors.price)}
-              onChange={(e) => {
-                const val = e.target.value;
-                register("price", { valueAsNumber: true }).onChange({ target: { value: val === "" ? 0 : Number(val) } } as any);
-              }}
             />
             {errors.price && <p className={errorClass}>{errors.price.message}</p>}
             <p className={isDark ? "mt-1 text-xs text-slate-400" : "mt-1 text-xs text-gray-500"}>
@@ -424,7 +435,7 @@ export default function BookingModal({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
+        <div className={`sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 flex items-center justify-end gap-3 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 ${isDark ? "border-slate-800 bg-[#11181d]/95" : "border-gray-100 bg-white/95"}`}>
           <button
             type="button"
             onClick={onClose}
@@ -437,7 +448,7 @@ export default function BookingModal({
           >
             {t('common.cancel')}
           </button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !isRoomAvailable}>
             {isSubmitting ? "Saqlanmoqda..." : (initialData ? t('common.save') : t('landing.rooms.book'))}
           </Button>
         </div>

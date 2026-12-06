@@ -2,6 +2,7 @@ import { BedDouble, Sparkles, Building, Crown, type LucideIcon } from "lucide-re
 import { Progress } from "@/components/ui/progress";
 import type { Booking } from "@/types/booking";
 import type { Room } from "@/types/room";
+import { useTranslation } from "@/i18n";
 
 interface TopRoomTypesProps {
   rooms: Room[];
@@ -9,14 +10,15 @@ interface TopRoomTypesProps {
 }
 
 export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
-  const categoryConfig: Record<string, { label: string; icon: LucideIcon }> = {
-    Standard: { label: "Standart xonalar", icon: BedDouble },
-    Standart: { label: "Standart xonalar", icon: BedDouble },
-    Deluxe: { label: "Deluxe xonalar", icon: Sparkles },
-    Lyuks: { label: "Lyuks xonalar", icon: Sparkles },
-    Suite: { label: "Suite / VIP", icon: Crown },
-    Family: { label: "Oilaviy xonalar", icon: Building },
-    Oilaviy: { label: "Oilaviy xonalar", icon: Building },
+  const { t, locale, translateRoomType } = useTranslation();
+  const categoryConfig: Record<string, { labelKey: string; icon: LucideIcon }> = {
+    Standard: { labelKey: "dashboard.standardRooms", icon: BedDouble },
+    Standart: { labelKey: "dashboard.standardRooms", icon: BedDouble },
+    Deluxe: { labelKey: "dashboard.deluxeRooms", icon: Sparkles },
+    Lyuks: { labelKey: "dashboard.deluxeRooms", icon: Sparkles },
+    Suite: { labelKey: "dashboard.suiteRooms", icon: Crown },
+    Family: { labelKey: "dashboard.familyRooms", icon: Building },
+    Oilaviy: { labelKey: "dashboard.familyRooms", icon: Building },
   };
 
   const totalBookingsCount = bookings.length || 1;
@@ -39,7 +41,7 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
   const categories = Array.from(categoriesMap.entries())
     .map(([type, data]) => {
       const cfg = categoryConfig[type] || {
-        label: `${type} toifasi`,
+        labelKey: "",
         icon: BedDouble,
       };
       const count = data.count;
@@ -48,7 +50,7 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
 
       return {
         type,
-        label: cfg.label,
+        label: cfg.labelKey ? t(cfg.labelKey) : t("dashboard.roomCategory").replace("{type}", translateRoomType(type)),
         Icon: cfg.icon,
         count,
         revenue,
@@ -72,9 +74,9 @@ export function TopRoomTypes({ rooms, bookings }: TopRoomTypesProps) {
                 <span className="font-medium text-foreground">{item.label}</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="text-muted-foreground">{item.count} ta bron</span>
+                <span className="text-muted-foreground">{t("dashboard.bookingsCount").replace("{n}", String(item.count))}</span>
                 <span className="font-semibold text-foreground">
-                  {item.revenue.toLocaleString("uz-UZ")} so‘m
+                  {item.revenue.toLocaleString(locale)} {t("common.currency")}
                 </span>
               </div>
             </div>

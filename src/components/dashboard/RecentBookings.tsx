@@ -2,19 +2,21 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays, ArrowUpRight } from "lucide-react";
 import type { Booking } from "@/types/booking";
+import { useTranslation } from "@/i18n";
 
 interface RecentBookingsProps {
   bookings: Booking[];
 }
 
-const formatBookingDate = (date: string) => {
+const formatBookingDate = (date: string, locale: string) => {
   const parsedDate = new Date(`${date}T00:00:00`);
   return Number.isNaN(parsedDate.getTime())
     ? date
-    : parsedDate.toLocaleDateString("uz-UZ", { day: "numeric", month: "short" });
+    : parsedDate.toLocaleDateString(locale, { day: "numeric", month: "short" });
 };
 
 export function RecentBookings({ bookings }: RecentBookingsProps) {
+  const { t, locale, translateStatus } = useTranslation();
   const getBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
     switch (status) {
       case "Yashamoqda":
@@ -34,7 +36,7 @@ export function RecentBookings({ bookings }: RecentBookingsProps) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-sm text-muted-foreground">
         <CalendarDays className="h-8 w-8 text-muted-foreground/60" />
-        <p>Hozircha yangi bronlar mavjud emas.</p>
+        <p>{t("dashboard.noRecentBookings")}</p>
       </div>
     );
   }
@@ -66,11 +68,15 @@ export function RecentBookings({ bookings }: RecentBookingsProps) {
                     {booking.guest}
                   </p>
                   <Badge variant={getBadgeVariant(booking.status)} className="h-5 px-1.5 text-[10px] font-medium">
-                    {booking.status}
+                    {translateStatus(booking.status)}
                   </Badge>
                 </div>
                 <p className="mt-1 truncate text-xs text-muted-foreground">
-                  Xona {booking.room} · {formatBookingDate(booking.checkIn)} – {formatBookingDate(booking.checkOut)} ({booking.nights} k.)
+                  {t("dashboard.roomNights")
+                    .replace("{room}", booking.room)
+                    .replace("{checkIn}", formatBookingDate(booking.checkIn, locale))
+                    .replace("{checkOut}", formatBookingDate(booking.checkOut, locale))
+                    .replace("{nights}", String(booking.nights))}
                 </p>
               </div>
             </div>
@@ -78,9 +84,9 @@ export function RecentBookings({ bookings }: RecentBookingsProps) {
             <div className="text-right shrink-0">
               <p className="text-sm font-semibold tracking-tight text-foreground flex items-center justify-end">
                 <ArrowUpRight className="mr-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                +{booking.price.toLocaleString("uz-UZ")}
+                +{booking.price.toLocaleString(locale)}
               </p>
-              <p className="text-[11px] text-muted-foreground">so‘m</p>
+              <p className="text-[11px] text-muted-foreground">{t("common.currency")}</p>
             </div>
           </div>
         );

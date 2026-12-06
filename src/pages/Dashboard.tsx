@@ -40,8 +40,10 @@ import { TopRoomTypes } from "@/components/dashboard/TopRoomTypes";
 import { TodaySchedule } from "@/components/dashboard/TodaySchedule";
 import BookingModal from "@/components/bookings/BookingModal";
 import GuestModal from "@/components/guests/GuestModal";
+import { useTranslation } from "@/i18n";
 
-const formatCurrency = (amount: number) => `${amount.toLocaleString("uz-UZ")} so‘m`;
+const formatCurrency = (amount: number, locale: string, currency: string) =>
+  `${amount.toLocaleString(locale)} ${currency}`;
 
 function TrendIndicator({ value }: { value: number }) {
   const TrendIcon = value > 0 ? TrendingUp : value < 0 ? TrendingDown : Minus;
@@ -68,6 +70,7 @@ const dateKey = (date: Date) => {
 };
 
 export default function Dashboard() {
+  const { t, locale, translateStatus } = useTranslation();
   const [rooms, setRooms] = useState<Room[]>(() => StorageService.getRooms());
   const [bookings, setBookings] = useState<Booking[]>(() => StorageService.getBookings());
   const [guests, setGuests] = useState<Guest[]>(() => StorageService.getGuests());
@@ -109,21 +112,21 @@ export default function Dashboard() {
   const dashboardPath = role === "STAFF" ? "/staff" : role === "MANAGER" ? "/manager" : "/admin";
 
   const roomStatuses = [
-    { label: "Band", count: occupiedRooms, color: "#2563eb", dot: "bg-blue-600" },
-    { label: "Bo‘sh", count: vacantRooms, color: "#10b981", dot: "bg-emerald-500" },
-    { label: "Tozalashda", count: cleaningRooms, color: "#f59e0b", dot: "bg-amber-500" },
-    { label: "Ta’mirda", count: maintenanceRooms, color: "#a1a1aa", dot: "bg-zinc-400" },
+    { label: translateStatus("Band"), count: occupiedRooms, color: "#2563eb", dot: "bg-blue-600" },
+    { label: translateStatus("Bo‘sh"), count: vacantRooms, color: "#10b981", dot: "bg-emerald-500" },
+    { label: translateStatus("Tozalashda"), count: cleaningRooms, color: "#f59e0b", dot: "bg-amber-500" },
+    { label: translateStatus("Ta’mirda"), count: maintenanceRooms, color: "#a1a1aa", dot: "bg-zinc-400" },
   ];
 
   const handleExportData = () => {
     const reportData = {
-      sana: new Date().toLocaleDateString("uz-UZ"),
-      jamiXonalar: totalRooms,
-      bandXonalar: occupiedRooms,
-      boshXonalar: vacantRooms,
-      bandlikFoizi: `${occupancyPercent}%`,
-      jamiTushum: totalIncome,
-      oylikBronlar: monthBookings,
+      [t("common.date")]: new Date().toLocaleDateString(locale),
+      [t("dashboard.totalRooms")]: totalRooms,
+      [translateStatus("Band")]: occupiedRooms,
+      [translateStatus("Bo‘sh")]: vacantRooms,
+      [t("dashboard.occupancyShort")]: `${occupancyPercent}%`,
+      [t("dashboard.income")]: totalIncome,
+      [t("dashboard.newBookings")]: monthBookings,
     };
     const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -153,27 +156,27 @@ export default function Dashboard() {
       <div className="mx-auto max-w-[1500px] rounded-2xl border border-border bg-card shadow-[0_22px_60px_rgba(0,0,0,0.12)]">
         <div className="flex flex-col gap-4 border-b border-border bg-card px-6 py-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-[2.2rem] font-bold tracking-tight text-foreground">Boshqaruv paneli</h2>
+            <h2 className="text-[2.2rem] font-bold tracking-tight text-foreground">{t("nav.dashboard")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Mehmonxona faoliyati, bandlik va savdo ko‘rsatkichlarining real vaqtdagi tahlili
+              {t("dashboard.description")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="hidden items-center gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs font-medium text-muted-foreground sm:flex">
               <CalendarDays className="h-4 w-4 text-foreground" />
-              <span>{new Date().toLocaleDateString("uz-UZ", { month: "short", day: "numeric", year: "numeric" })}</span>
+              <span>{new Date().toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" })}</span>
             </div>
             <Button variant="outline" size="sm" onClick={handleExportData} className="h-9 gap-1.5 border-border bg-muted text-foreground hover:bg-muted/80 hover:text-foreground">
               <Download className="h-4 w-4" />
-              <span>Yuklab olish</span>
+              <span>{t("dashboard.download")}</span>
             </Button>
             <Button size="sm" onClick={() => setBookingModalOpen(true)} className="h-9 gap-1.5">
               <PlusCircle className="h-4 w-4" />
-              <span>Yangi bron</span>
+              <span>{t("dashboard.newBooking")}</span>
             </Button>
             <Button variant="secondary" size="sm" onClick={() => setGuestModalOpen(true)} className="h-9 gap-1.5 border border-border bg-muted text-foreground hover:bg-muted/80">
               <UserPlus className="h-4 w-4" />
-              <span className="hidden sm:inline">Mehmon</span>
+              <span className="hidden sm:inline">{t("dashboard.guest")}</span>
             </Button>
           </div>
         </div>
@@ -185,7 +188,7 @@ export default function Dashboard() {
             <Card className="border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)] transition-shadow hover:shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Jami tushum
+                  {t("dashboard.income")}
                 </CardTitle>
                 <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-foreground">
                   <DollarSign className="h-4 w-4" />
@@ -193,11 +196,11 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="whitespace-nowrap text-2xl font-bold tracking-tight text-foreground">
-                  {formatCurrency(totalIncome || 128450000)}
+                  {formatCurrency(totalIncome || 128450000, locale, t("common.currency"))}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <TrendIndicator value={20.1} />
-                  <span>o‘tgan oydan</span>
+                  <span>{t("dashboard.lastMonth")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -206,7 +209,7 @@ export default function Dashboard() {
             <Card className="border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)] transition-shadow hover:shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Bandlik darajasi
+                  {t("dashboard.occupancy")}
                 </CardTitle>
                 <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-foreground">
                   <BedDouble className="h-4 w-4" />
@@ -218,7 +221,7 @@ export default function Dashboard() {
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <TrendIndicator value={4.2} />
-                  <span>{occupiedRooms} / {totalRooms} xona band</span>
+                  <span>{t("dashboard.roomsOccupied").replace("{occupied}", String(occupiedRooms)).replace("{total}", String(totalRooms))}</span>
                 </div>
               </CardContent>
             </Card>
@@ -227,7 +230,7 @@ export default function Dashboard() {
             <Card className="border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)] transition-shadow hover:shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Yangi bronlar
+                  {t("dashboard.newBookings")}
                 </CardTitle>
                 <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-foreground">
                   <CalendarPlus className="h-4 w-4" />
@@ -239,7 +242,7 @@ export default function Dashboard() {
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <TrendIndicator value={18.5} />
-                  <span>joriy oyda qabul qilingan</span>
+                  <span>{t("dashboard.bookingsThisMonth")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -248,7 +251,7 @@ export default function Dashboard() {
             <Card className="border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)] transition-shadow hover:shadow-[0_10px_30px_rgba(15,23,42,0.12)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Bugungi kelish-ketish
+                  {t("dashboard.todayActivity")}
                 </CardTitle>
                 <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-foreground">
                   <Users className="h-4 w-4" />
@@ -256,13 +259,13 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-[1.9rem] font-bold tracking-tight text-foreground">
-                  {todayCheckIns} <span className="text-sm font-normal text-muted-foreground">kelish</span> / {todayCheckOuts} <span className="text-sm font-normal text-muted-foreground">ketish</span>
+                  {todayCheckIns} <span className="text-sm font-normal text-muted-foreground">{t("dashboard.arrivals")}</span> / {todayCheckOuts} <span className="text-sm font-normal text-muted-foreground">{t("dashboard.departures")}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Badge variant="outline" className="h-4 border-border bg-muted text-[10px] px-1 font-normal text-foreground">
-                    Faol
+                    {t("dashboard.active")}
                   </Badge>
-                  <span>98% kutib olish darajasi</span>
+                  <span>{t("dashboard.welcomeRate")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -274,9 +277,9 @@ export default function Dashboard() {
             <Card className="lg:col-span-4 border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
-                  <CardTitle className="text-base font-semibold text-foreground">Daromad tahlili</CardTitle>
+                  <CardTitle className="text-base font-semibold text-foreground">{t("dashboard.incomeAnalysis")}</CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Oylar bo‘yicha tushum va operatsion xarajatlar statistikasi
+                    {t("dashboard.incomeAnalysisDesc")}
                   </CardDescription>
                 </div>
               </CardHeader>
@@ -289,14 +292,14 @@ export default function Dashboard() {
             <Card className="lg:col-span-3 border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
-                  <CardTitle className="text-base font-semibold text-foreground">Oxirgi bronlar</CardTitle>
+                  <CardTitle className="text-base font-semibold text-foreground">{t("dashboard.latestBookings")}</CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Bu oyda jami {bookings.length} ta yangi buyurtma tushdi
+                    {t("dashboard.monthBookings").replace("{n}", String(bookings.length))}
                   </CardDescription>
                 </div>
                 <Link to={`${dashboardPath}/bronlar`}>
                   <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 text-foreground hover:bg-muted hover:text-foreground">
-                    Barchasi
+                    {t("dashboard.all")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
@@ -313,13 +316,13 @@ export default function Dashboard() {
             <Card className="lg:col-span-4 border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
-                  <CardTitle className="text-base font-semibold text-foreground">Xona toifalari bo‘yicha talab</CardTitle>
+                  <CardTitle className="text-base font-semibold text-foreground">{t("dashboard.roomDemand")}</CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Eng ko‘p daromad va bron keltirayotgan xona turlari
+                    {t("dashboard.roomDemandDesc")}
                   </CardDescription>
                 </div>
                 <Badge variant="secondary" className="border-border bg-muted text-foreground text-xs font-normal">
-                  Real-time
+                  {t("dashboard.realTime")}
                 </Badge>
               </CardHeader>
               <CardContent className="pt-4">
@@ -331,9 +334,9 @@ export default function Dashboard() {
             <Card className="lg:col-span-3 border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div>
-                  <CardTitle className="text-base font-semibold text-foreground">Xonalar holati</CardTitle>
+                  <CardTitle className="text-base font-semibold text-foreground">{t("dashboard.roomStatus")}</CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
-                    Jami {totalRooms} ta xonaning hozirgi balansi
+                    {t("dashboard.roomBalance").replace("{n}", String(totalRooms))}
                   </CardDescription>
                 </div>
                 <Link to={`${dashboardPath}/xonalar`}>
@@ -367,7 +370,7 @@ export default function Dashboard() {
                           const data = payload[0].payload;
                           return (
                             <div className="rounded-lg border border-border bg-popover p-2 text-xs shadow-md text-popover-foreground">
-                              <span className="font-semibold">{data.label}:</span> {data.count} ta
+                              <span className="font-semibold">{data.label}:</span> {t("dashboard.roomCount").replace("{n}", String(data.count))}
                             </div>
                           );
                         }}
@@ -376,7 +379,7 @@ export default function Dashboard() {
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="flex size-[104px] flex-col items-center justify-center rounded-full bg-white text-center text-zinc-950 shadow-sm">
                         <span className="text-2xl font-bold tracking-tight">{occupancyPercent}%</span>
-                        <span className="text-[11px] text-zinc-700">Bandlik</span>
+                        <span className="text-[11px] text-zinc-700">{t("dashboard.occupancyShort")}</span>
                       </div>
                     </div>
                   </div>
@@ -389,7 +392,7 @@ export default function Dashboard() {
                         <span className={`h-2.5 w-2.5 rounded-full ${item.dot}`} />
                         {item.label}
                       </span>
-                      <span className="font-semibold text-foreground">{item.count} ta</span>
+                      <span className="font-semibold text-foreground">{t("dashboard.roomCount").replace("{n}", String(item.count))}</span>
                     </div>
                   ))}
                 </div>
@@ -400,9 +403,9 @@ export default function Dashboard() {
           {/* Quick Schedule Row */}
           <Card className="border-border bg-card shadow-[0_0_0_1px_rgba(148,163,184,0.06)]">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold text-foreground">Bugungi kelish va ketishlar taqvimi</CardTitle>
+              <CardTitle className="text-base font-semibold text-foreground">{t("dashboard.todayCalendar")}</CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Bugun ro‘yxatga olinishi va hisob-kitob qilinishi kerak bo‘lgan mehmonlar
+                {t("dashboard.todayCalendarDesc")}
               </CardDescription>
             </CardHeader>
             <CardContent>

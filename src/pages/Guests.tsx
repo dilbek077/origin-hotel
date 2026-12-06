@@ -24,10 +24,10 @@ import { useTranslation } from "@/i18n";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
-function downloadGuestsCsv(guests: Guest[]) {
+function downloadGuestsCsv(guests: Guest[], headers: string[]) {
   const quote = (value: string | undefined) => `"${(value ?? "").replaceAll('"', '""')}"`;
   const rows = [
-    ["Ism-familiya", "Telefon", "Pasport", "Manzil", "Oxirgi tashrif", "Izoh"],
+    headers,
     ...guests.map((guest) => [
       guest.fullName,
       guest.phone,
@@ -131,7 +131,7 @@ export default function Guests() {
     if (!selectedGuests.length) return;
     setDeleteConfirmation({
       ids: selectedGuests.map((guest) => guest.id),
-      description: `${selectedGuests.length} ta mehmonni o‘chirishni tasdiqlaysizmi?`,
+      description: t("guests.deleteSelectedConfirm").replace("{n}", String(selectedGuests.length)),
     });
   };
 
@@ -145,10 +145,10 @@ export default function Guests() {
   };
 
   const stats = [
-    { label: "Jami mehmonlar", value: guests.length, detail: "Ro‘yxatdagi barcha mehmonlar", icon: Users, tone: "text-primary bg-primary/10" },
-    { label: "So‘nggi tashriflar", value: recentCount, detail: "Oxirgi 30 kun ichida", icon: UserPlus, tone: "text-sky-600 bg-sky-500/10 dark:text-sky-400" },
-    { label: "Aloqa ma’lumoti", value: phoneCount, detail: `${guests.length - phoneCount} ta telefon raqami kiritilmagan`, icon: Phone, tone: "text-blue-600 bg-blue-500/10 dark:text-blue-400" },
-    { label: "Pasport ma’lumoti", value: passportCount, detail: `${guests.length - passportCount} ta ma’lumot kiritilmagan`, icon: ShieldCheck, tone: "text-indigo-600 bg-indigo-500/10 dark:text-indigo-400" },
+    { label: t("guests.statsTotal"), value: guests.length, detail: t("guests.statsTotalDetail"), icon: Users, tone: "text-primary bg-primary/10" },
+    { label: t("guests.statsRecent"), value: recentCount, detail: t("guests.statsRecentDetail"), icon: UserPlus, tone: "text-sky-600 bg-sky-500/10 dark:text-sky-400" },
+    { label: t("guests.statsContact"), value: phoneCount, detail: t("guests.statsMissingPhones").replace("{n}", String(guests.length - phoneCount)), icon: Phone, tone: "text-blue-600 bg-blue-500/10 dark:text-blue-400" },
+    { label: t("guests.statsPassport"), value: passportCount, detail: t("guests.statsMissingPassports").replace("{n}", String(guests.length - passportCount)), icon: ShieldCheck, tone: "text-indigo-600 bg-indigo-500/10 dark:text-indigo-400" },
   ];
 
   return (
@@ -159,7 +159,7 @@ export default function Guests() {
             {t("nav.guests")}
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
-            Mehmonlar ro'yxati va aloqa ma'lumotlarini boshqaring
+            {t("guests.description")}
           </p>
         </div>
         <Button onClick={handleOpenAdd} className="gap-2 self-start sm:self-auto">
@@ -168,7 +168,7 @@ export default function Guests() {
         </Button>
       </header>
 
-      <section aria-label="Mehmonlar statistikasi" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={t("guests.statsTotal")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ label, value, detail, icon: Icon, tone }) => (
           <Card key={label} className="gap-4 border-border/70 py-5 shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 px-5 pb-0">
@@ -188,9 +188,11 @@ export default function Guests() {
       <Card className="gap-0 overflow-hidden border-border/70 py-0 shadow-sm">
         <CardHeader className="flex flex-col gap-4 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <CardTitle className="text-base">Barcha mehmonlar</CardTitle>
+            <CardTitle className="text-base">{t("guests.allGuests")}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              {search ? `${filtered.length} ta natija` : `${guests.length} ta mehmon`}
+              {search
+                ? t("guests.results").replace("{n}", String(filtered.length))
+                : t("guests.guestCount").replace("{n}", String(guests.length))}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -209,11 +211,13 @@ export default function Guests() {
               type="button"
               variant="outline"
               className="gap-2 border-primary/25 text-primary hover:bg-primary/5 hover:text-primary"
-              onClick={() => downloadGuestsCsv(selectedGuests.length ? selectedGuests : filtered)}
+              onClick={() => downloadGuestsCsv(selectedGuests.length ? selectedGuests : filtered, [
+                t("guests.name"), t("common.phone"), t("guests.passport"), t("common.address"), t("guests.lastVisit"), t("common.notes"),
+              ])}
               disabled={!filtered.length}
             >
               <Download className="h-4 w-4" />
-              {selectedGuests.length ? "Tanlanganlarni eksport" : "CSV eksport"}
+              {selectedGuests.length ? t("guests.exportSelected") : t("guests.exportCsv")}
             </Button>
           </div>
         </CardHeader>
@@ -222,8 +226,8 @@ export default function Guests() {
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
               <Users className="h-8 w-8 opacity-50" />
-              <p className="font-medium">{search ? t("rooms.notFound") : "Hozircha mehmonlar yo‘q"}</p>
-              {!search && <p className="text-xs">Yangi mehmon qo‘shib ro‘yxatni boshlang.</p>}
+              <p className="font-medium">{search ? t("rooms.notFound") : t("guests.none")}</p>
+              {!search && <p className="text-xs">{t("guests.addFirst")}</p>}
             </div>
           ) : (
             filtered.map((guest) => {
@@ -245,7 +249,7 @@ export default function Guests() {
                       type="checkbox"
                       checked={selected}
                       onChange={() => toggleGuest(guest.id)}
-                      aria-label={`${guest.fullName}ni tanlash`}
+                      aria-label={t("guests.selectGuest").replace("{name}", guest.fullName)}
                       className="mt-3 h-4 w-4 shrink-0 cursor-pointer accent-primary"
                     />
                     <Avatar className="h-10 w-10 shrink-0 border border-primary/10">
@@ -255,16 +259,16 @@ export default function Guests() {
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{guest.fullName}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{guest.address || "Manzil kiritilmagan"}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{guest.address || t("guests.addressMissing")}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5">
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={`${guest.fullName} — ko‘rish`}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.fullName)}>
                         <Eye className="h-4 w-4" />
                       </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={`${guest.fullName} — tahrirlash`}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.fullName)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={`${guest.fullName} — o‘chirish`}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.fullName)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -279,7 +283,7 @@ export default function Guests() {
                       <p className="mt-1 truncate font-mono font-medium">{guest.passport || "—"}</p>
                     </div>
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Oxirgi tashrif</p>
+                      <p className="text-muted-foreground">{t("guests.lastVisit")}</p>
                       <p className="mt-1 font-medium">{guest.lastVisit || "—"}</p>
                     </div>
                   </div>
@@ -298,14 +302,14 @@ export default function Guests() {
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={toggleAllVisible}
-                    aria-label="Ko‘rinib turgan barcha mehmonlarni tanlash"
+                    aria-label={t("guests.selectAllVisible")}
                     className="h-4 w-4 cursor-pointer accent-primary"
                   />
                 </th>
                 <th className="px-4 py-3">{t("guests.name")}</th>
                 <th className="px-4 py-3">{t("common.phone")}</th>
                 <th className="px-4 py-3">{t("guests.passport")}</th>
-                <th className="px-4 py-3">Oxirgi tashrif</th>
+                <th className="px-4 py-3">{t("guests.lastVisit")}</th>
                 <th className="px-4 py-3">{t("common.actions")}</th>
               </tr>
             </thead>
@@ -315,8 +319,8 @@ export default function Guests() {
                   <td colSpan={6} className="px-4 py-14 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2 text-muted-foreground">
                       <Users className="h-8 w-8 opacity-50" />
-                      <p className="font-medium">{search ? t("rooms.notFound") : "Hozircha mehmonlar yo‘q"}</p>
-                      {!search && <p className="text-xs">Yangi mehmon qo‘shib ro‘yxatni boshlang.</p>}
+                      <p className="font-medium">{search ? t("rooms.notFound") : t("guests.none")}</p>
+                      {!search && <p className="text-xs">{t("guests.addFirst")}</p>}
                     </div>
                   </td>
                 </tr>
@@ -333,7 +337,7 @@ export default function Guests() {
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleGuest(guest.id)}
-                          aria-label={`${guest.fullName}ni tanlash`}
+                          aria-label={t("guests.selectGuest").replace("{name}", guest.fullName)}
                           className="h-4 w-4 cursor-pointer accent-primary"
                         />
                       </td>
@@ -363,13 +367,13 @@ export default function Guests() {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={`${guest.fullName} — ko‘rish`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => setViewGuest(guest)} aria-label={t("guests.viewGuest").replace("{name}", guest.fullName)}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={`${guest.fullName} — tahrirlash`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-900 hover:bg-slate-900/5 hover:text-slate-900 dark:text-white dark:hover:bg-white/10 dark:hover:text-white" onClick={() => handleOpenEdit(guest)} aria-label={t("guests.editGuest").replace("{name}", guest.fullName)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={`${guest.fullName} — o‘chirish`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(guest)} aria-label={t("guests.deleteGuest").replace("{name}", guest.fullName)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -384,27 +388,29 @@ export default function Guests() {
 
         <footer className="flex flex-col gap-3 border-t border-border/70 bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <span className="text-xs text-muted-foreground">
-            {filtered.length} / {guests.length} mehmon ko‘rsatilmoqda
+            {t("guests.visibleCount").replace("{shown}", String(filtered.length)).replace("{total}", String(guests.length))}
           </span>
           {selectedGuests.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium">{selectedGuests.length} ta tanlandi</span>
+              <span className="mr-1 text-xs font-medium">{t("guests.selectedCount").replace("{n}", String(selectedGuests.length))}</span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 className="gap-1.5"
-                onClick={() => downloadGuestsCsv(selectedGuests)}
+                onClick={() => downloadGuestsCsv(selectedGuests, [
+                  t("guests.name"), t("common.phone"), t("guests.passport"), t("common.address"), t("guests.lastVisit"), t("common.notes"),
+                ])}
               >
                 <Download className="h-3.5 w-3.5" />
-                Eksport
+                {t("guests.export")}
               </Button>
               <Button type="button" size="sm" variant="destructive" className="gap-1.5" onClick={handleDeleteSelected}>
                 <Trash2 className="h-3.5 w-3.5" />
-                O‘chirish
+                {t("common.delete")}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedIds([])}>
-                Bekor qilish
+                {t("common.cancel")}
               </Button>
             </div>
           )}

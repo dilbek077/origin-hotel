@@ -1,25 +1,24 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Modal from "@/components/common/Modal";
 import type { Guest } from "@/types/guest";
 import { useTranslation } from "@/i18n";
-import { useTheme } from "@/theme";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 
-const guestSchema = z.object({
-  fullName: z.string().min(2, "Ism-familiya kamida 2 ta belgi bo'lishi kerak"),
-  phone: z.string().min(13, "Telefon raqam to'liq kiritilishi kerak (+998 XX XXX XX XX)"),
+const createGuestSchema = (t: (key: string) => string) => z.object({
+  fullName: z.string().min(2, t("common.nameTooShort")),
+  phone: z.string().min(13, t("common.phoneFormat")),
   passport: z.string().optional(),
   address: z.string().optional(),
   notes: z.string().optional(),
 });
 
-type GuestFormData = z.infer<typeof guestSchema>;
+type GuestFormData = z.infer<ReturnType<typeof createGuestSchema>>;
 
 interface GuestModalProps {
   isOpen: boolean;
@@ -35,7 +34,7 @@ export default function GuestModal({
   initialData,
 }: GuestModalProps) {
   const { t } = useTranslation();
-  const { isDark } = useTheme();
+  const guestSchema = useMemo(() => createGuestSchema(t), [t]);
   const { success: toastSuccess, error: toastError } = useToast();
 
   const {
@@ -116,24 +115,20 @@ export default function GuestModal({
 
     const ok = onSave(payload);
     if (ok) {
-      toastSuccess("Muvaffaqiyat", initialData ? "Mehmon yangilandi" : "Mehmon qo'shildi");
+      toastSuccess(t("common.success"), initialData ? t("guests.updated") : t("guests.added"));
       onClose();
     } else {
-      toastError("Xatolik", "Mehmonni saqlashda xatolik yuz berdi");
+      toastError(t("common.error"), t("guests.saveFailed"));
     }
   };
 
-  const labelClass = `block text-xs font-semibold mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`;
+  const labelClass = "mb-1 block text-xs font-semibold text-muted-foreground";
   const inputClass = (hasError: boolean) => `w-full px-3.5 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-colors ${
     hasError
-      ? isDark
-        ? "border-red-500 bg-red-500/5 focus:border-red-500"
-        : "border-red-500 bg-red-50 focus:border-red-500"
-      : isDark
-      ? "border-slate-700 bg-slate-800 text-white focus:border-slate-500"
-      : "border-gray-200 bg-white text-gray-900 focus:border-gray-400"
+      ? "border-red-500 bg-red-500/5 text-foreground focus:border-red-500"
+      : "border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-ring"
   }`;
-  const errorClass = `mt-1.5 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
+  const errorClass = "mt-1.5 text-[11px] text-red-600 dark:text-red-400";
 
   return (
     <Modal
@@ -207,21 +202,17 @@ export default function GuestModal({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-3 border-t border-border pt-3">
           <button
             type="button"
             onClick={onClose}
-            className={
-              isDark
-                ? "px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition cursor-pointer"
-                : "px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition cursor-pointer"
-            }
+            className="cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
             disabled={isSubmitting}
           >
             {t('common.cancel')}
           </button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saqlanmoqda..." : t('common.save')}
+            {isSubmitting ? t("common.processing") : t('common.save')}
           </Button>
         </div>
       </form>

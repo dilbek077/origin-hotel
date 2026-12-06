@@ -2,27 +2,21 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Car, ChevronDown, ChevronLeft, ChevronRight, Clock, Hotel, LogOut, Menu, Sun, Moon, UserRound, Wifi, X } from "lucide-react";
 import { useTheme } from "@/theme";
+import { LANGUAGES, useTranslation } from "@/i18n";
 import { StorageService } from "@/services/storage";
 import { isUserAuthenticated, getStoredCurrentUser, logoutUser } from "@/services/mockAuth";
 import { BookingStateService } from "@/services/bookingState";
 import { BookingApiService } from "@/services/bookingApi";
 import { AuthRequiredModal } from "@/components/bookings/AuthRequiredModal";
-import { HOTEL_INFORMATION, type HotelInfoKey } from "@/data/hotelInformation";
 import type { Room } from "@/types/room";
 
-type FacilityKey = HotelInfoKey | "breakfast" | "security" | "meeting";
-
-interface FacilityInformation {
-  title: string;
-  description: string;
-  items: string[];
-}
+type FacilityKey = "wifi" | "parking" | "transfer" | "reception" | "spa" | "breakfast" | "security" | "meeting";
 
 interface GuestReview {
   id: string;
   name: string;
-  context: string;
-  text: string;
+  contextKey: string;
+  textKey: string;
   rating: number;
 }
 
@@ -30,64 +24,56 @@ const SAMPLE_REVIEWS: GuestReview[] = [
   {
     id: "sample-dilshod",
     name: "Dilshod Qodirov",
-    context: "Ish safari",
-    text: "Xona ozoda va qulay edi. Ro‘yxatdan o‘tish tez bo‘ldi, xodimlar juda xushmuomala.",
+    contextKey: "landing.review.context.business",
+    textKey: "landing.review.text.1",
     rating: 5,
   },
   {
     id: "sample-yulduz",
     name: "Yulduz Eshonqulova",
-    context: "Oilaviy dam olish",
-    text: "Nonushta mazali, xona esa sokin. Bir necha kunlik safar uchun juda qulay joy.",
+    contextKey: "landing.review.context.family",
+    textKey: "landing.review.text.2",
     rating: 5,
   },
   {
     id: "sample-azizbek",
     name: "Azizbek Norov",
-    context: "Mehmon",
-    text: "Joylashuvi qulay, xizmatlar o‘z vaqtida ko‘rsatildi. Yana kelishga arziydi.",
+    contextKey: "landing.review.context.guest",
+    textKey: "landing.review.text.3",
     rating: 5,
   },
   {
     id: "sample-madina",
     name: "Madina Tursunova",
-    context: "Qisqa safar",
-    text: "Mehmonxona toza, xodimlar yordam berishga tayyor. Bron qilish ham oson bo‘ldi.",
+    contextKey: "landing.review.context.short",
+    textKey: "landing.review.text.4",
     rating: 5,
   },
   {
     id: "sample-jasur",
     name: "Jasur Aliyev",
-    context: "Biznes safar",
-    text: "Xona juda toza va tinch edi. Qabulxona xodimlari hamma narsada yordam berishdi.",
+    contextKey: "landing.review.context.business2",
+    textKey: "landing.review.text.5",
     rating: 5,
   },
   {
     id: "sample-malika",
     name: "Malika Karimova",
-    context: "Oilaviy dam olish",
-    text: "Nonushta mazali, joylashuv ajoyib. Metroga besh daqiqa. Yana kelamiz.",
+    contextKey: "landing.review.context.family",
+    textKey: "landing.review.text.6",
     rating: 5,
   },
 ];
 
-const FACILITY_INFORMATION: Record<FacilityKey, FacilityInformation> = {
-  ...HOTEL_INFORMATION,
-  breakfast: {
-    title: "Nonushta",
-    description: "Har kuni 07:00 dan 10:30 gacha shved stoli.",
-    items: ["Nonushta vaqti: 07:00–10:30", "Shved stoli"],
-  },
-  security: {
-    title: "Xavfsizlik",
-    description: "Mehmonlar xavfsizligi uchun kuzatuv va xonada seyf mavjud.",
-    items: ["Mehmonxona hududida kuzatuv", "Xonada seyf"],
-  },
-  meeting: {
-    title: "Yig‘ilish zali",
-    description: "Uchrashuv va tadbirlar uchun jihozlangan zal.",
-    items: ["20 kishigacha", "Proyektor", "Ovoz tizimi"],
-  },
+const FACILITY_TRANSLATION_KEYS: Record<FacilityKey, { titleKey: string; descriptionKey: string; itemKeys: string[] }> = {
+  wifi: { titleKey: "landing.public.wifiTitle", descriptionKey: "landing.public.wifiDesc", itemKeys: ["landing.public.facility.wifi.item1", "landing.public.facility.wifi.item2"] },
+  parking: { titleKey: "landing.public.parkingTitle", descriptionKey: "landing.public.parkingDesc", itemKeys: ["landing.public.facility.parking.item1", "landing.public.facility.parking.item2"] },
+  transfer: { titleKey: "landing.public.transfer", descriptionKey: "landing.public.transferDesc", itemKeys: ["landing.public.facility.transfer.item1", "landing.public.facility.transfer.item2"] },
+  reception: { titleKey: "landing.public.receptionTitle", descriptionKey: "landing.public.receptionDesc", itemKeys: ["landing.public.facility.reception.item1", "landing.public.facility.reception.item2", "landing.public.facility.reception.item3"] },
+  spa: { titleKey: "landing.public.spa", descriptionKey: "landing.public.spaDesc", itemKeys: ["landing.public.facility.spa.item1", "landing.public.facility.spa.item2"] },
+  breakfast: { titleKey: "landing.public.breakfast", descriptionKey: "landing.public.breakfastDesc", itemKeys: ["landing.facility.breakfastTime", "landing.facility.buffet"] },
+  security: { titleKey: "landing.public.security", descriptionKey: "landing.public.securityDesc", itemKeys: ["landing.facility.cameras", "landing.facility.inRoomSafe"] },
+  meeting: { titleKey: "landing.public.meeting", descriptionKey: "landing.public.meetingDesc", itemKeys: ["landing.facility.capacity20", "landing.facility.projector", "landing.facility.sound"] },
 };
 
 interface DisplayRoomItem {
@@ -105,6 +91,7 @@ interface DisplayRoomItem {
   colorB: string;
   imageUrl?: string;
   isAvailable: boolean;
+  isCleaning: boolean;
   availabilityLabel: string;
 }
 
@@ -163,35 +150,79 @@ const ROOM_TYPE_METADATA: Record<
   },
 };
 
+const ROOM_DESCRIPTION_KEYS: Record<string, string> = {
+  Standart: "landing.roomDesc.standard",
+  Deluxe: "landing.roomDesc.deluxe",
+  Suite: "landing.roomDesc.suite",
+  President: "landing.roomDesc.president",
+};
+
+const ROOM_LABEL_KEYS: Record<string, string> = {
+  Konditsioner: "landing.amenity.airConditioning",
+  "Bepul Wi-Fi": "landing.public.freeWifi",
+  Televizor: "landing.amenity.tv",
+  Fen: "landing.amenity.hairDryer",
+  Xalat: "landing.amenity.robe",
+  "Shahar manzarasi": "landing.amenity.cityView",
+  "King size yotoq": "landing.amenity.kingBed",
+  "Ish stoli": "landing.amenity.desk",
+  "Mini-bar": "landing.amenity.minibar",
+  "2 xonali": "landing.amenity.twoRooms",
+  "Alohida yotoqxona": "landing.amenity.separateBedroom",
+  Vanna: "landing.amenity.bath",
+  "VIP xizmat": "landing.amenity.vip",
+  "Bepul transfer": "landing.amenity.transfer",
+  "Qulay sharoit": "landing.amenity.comfort",
+};
+
+const ROOM_TAG_KEYS: Record<string, string> = {
+  Tejamkor: "landing.roomTag.budget",
+  Ommabop: "landing.roomTag.popular",
+  Premium: "landing.roomTag.premium",
+  Eksklyuziv: "landing.roomTag.exclusive",
+  Maxsus: "landing.roomTag.special",
+};
+
 interface ExtraService {
   k: "b" | "t" | "l";
-  name: string;
   price: number;
   perNight: boolean;
-  desc: string;
 }
 
 const EXTRAS: ExtraService[] = [
-  { k: "b", name: "Nonushta", price: 60000, perNight: true, desc: "Har kecha, shved stoli" },
-  { k: "t", name: "Aeroport transferi", price: 120000, perNight: false, desc: "Bir martalik" },
-  { k: "l", name: "Kech chiqish (16:00)", price: 100000, perNight: false, desc: "Bir martalik" },
+  { k: "b", price: 60000, perNight: true },
+  { k: "t", price: 120000, perNight: false },
+  { k: "l", price: 100000, perNight: false },
 ];
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number, locale: string) => n.toLocaleString(locale);
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-const formatDateDisplay = (v: string) => v.split("-").reverse().join(".");
+const formatDateDisplay = (v: string, locale: string) => {
+  const date = new Date(`${v}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? v
+    : date.toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" });
+};
 
 export default function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
+  const { t, locale, setLocale, translateStatus, translateRoomType } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const guestLabel = (value: string) => {
+    if (value === "1 kishi") return t("landing.public.oneGuest");
+    if (value === "2 kishi") return t("landing.public.twoGuests");
+    if (value === "3 kishi") return t("landing.public.threeGuests");
+    if (value === "4 kishi") return t("landing.public.fourGuests");
+    return value;
+  };
   const [currentUser, setCurrentUser] = useState(() => getStoredCurrentUser());
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    document.title = "Origin Hotel Qarshi — Zamonaviy mehmonxona va onlayn bron";
-  }, []);
+    document.title = t("landing.public.title");
+  }, [t]);
 
   useEffect(() => {
     const syncAuth = () => setCurrentUser(getStoredCurrentUser());
@@ -292,7 +323,7 @@ export default function LandingPage() {
       const typeName = room.type;
       const meta = ROOM_TYPE_METADATA[typeName] || {
         name: typeName,
-        desc: `${typeName} xonasi, zamonaviy qulayliklar bilan.`,
+        desc: "",
         defaultPrice: 400000,
         chips: ["Wi-Fi", "Qulay sharoit"],
         amenities: ["Konditsioner", "Bepul Wi-Fi", "Televizor", "Fen", "Xalat"],
@@ -301,28 +332,39 @@ export default function LandingPage() {
         colorB: "#64748b",
       };
 
-      const capacity = room.capacity || "2 kishilik";
-      const chips = [capacity, ...meta.chips];
+      const rawCapacity = room.capacity || "2 kishilik";
+      const capacityMatch = rawCapacity.match(/^(\d+)\s*kishilik$/i);
+      const capacity = capacityMatch
+        ? t("landing.capacity").replace("{n}", capacityMatch[1])
+        : rawCapacity;
+      const translateRoomLabel = (label: string) =>
+        ROOM_LABEL_KEYS[label] ? t(ROOM_LABEL_KEYS[label]) : label;
+      const chips = [capacity, ...meta.chips.map(translateRoomLabel)];
+      const descKey = ROOM_DESCRIPTION_KEYS[typeName];
+      const translatedType = translateRoomType(typeName);
 
       return {
         id: room.id,
         roomNumber: room.number,
-        name: typeName,
+        name: translatedType,
         type: typeName,
-        desc: meta.desc,
+        desc: descKey
+          ? t(descKey)
+          : t("landing.public.defaultRoomDesc").replace("{type}", translatedType),
         price: room.pricePerNight,
         capacity,
         chips,
-        amenities: [...meta.amenities],
-        tag: meta.tag,
+        amenities: meta.amenities.map(translateRoomLabel),
+        tag: ROOM_TAG_KEYS[meta.tag] ? t(ROOM_TAG_KEYS[meta.tag]) : meta.tag,
         colorA: meta.colorA,
         colorB: meta.colorB,
         imageUrl: room.imageUrl,
         isAvailable: room.status === "Bo'sh",
-        availabilityLabel: room.status,
+        isCleaning: room.status === "Tozalashda",
+        availabilityLabel: translateStatus(room.status),
       };
     });
-  }, [rooms, checkIn, checkOut]);
+  }, [rooms, checkIn, checkOut, t, translateRoomType, translateStatus]);
   const roomPreviewCount = isSmallScreen ? 2 : 3;
   const visibleRooms = showAllRooms ? displayRooms : displayRooms.slice(0, roomPreviewCount);
 
@@ -546,23 +588,23 @@ export default function LandingPage() {
     const cleanAddress = guestAddress.trim();
 
     if (trimmedName.length < 3) {
-      setFormError("Ism va familiyangizni to‘liq kiriting.");
+      setFormError(t("landing.public.nameRequired"));
       return;
     }
     if (cleanPhone.length < 9) {
-      setFormError("Telefon raqamini to‘liq kiriting.");
+      setFormError(t("landing.public.phoneRequired"));
       return;
     }
     if (cleanPassport.length < 7) {
-      setFormError("Pasport seriya va raqamini kiriting (masalan: AA 1234567).");
+      setFormError(t("landing.public.passportRequired"));
       return;
     }
     if (cleanAddress.length < 3) {
-      setFormError("Yashash manzilingizni kiriting.");
+      setFormError(t("landing.public.addressRequired"));
       return;
     }
     if (!selectedRoom) {
-      setFormError("Xona tanlanmagan.");
+      setFormError(t("landing.public.noRoomSelected"));
       return;
     }
 
@@ -581,7 +623,7 @@ export default function LandingPage() {
         price: calculateTotal,
         nights: nightsCount,
         payMethod,
-        notes: `Saytdan onlayn bron (${payMethod === "card" ? "Karta orqali" : "Mehmonxonada"})`,
+        notes: `${t("landing.public.onlineBooking")} (${payMethod === "card" ? t("landing.public.payByCard") : t("landing.public.hotelPayment")})`,
       });
 
       if (!res.success) {
@@ -590,7 +632,7 @@ export default function LandingPage() {
           setAuthModalOpen(true);
           return;
         }
-        setFormError(res.error || "Bron qilishda xatolik yuz berdi.");
+        setFormError(res.error || t("landing.public.bookingError"));
         return;
       }
 
@@ -598,7 +640,7 @@ export default function LandingPage() {
       BookingStateService.clearPendingBooking();
       setModalStep(1);
     } catch {
-      setFormError("Bron qilishda xatolik yuz berdi. Iltimos, qaytadan urinib ko‘ring.");
+      setFormError(t("landing.public.bookingError"));
     } finally {
       setBookingLoading(false);
     }
@@ -613,19 +655,32 @@ export default function LandingPage() {
             <i aria-hidden="true"><Hotel size={20} /></i>
             <span>Origin Hotel</span>
           </a>
-          <nav className="nav-links" aria-label="Asosiy menyu">
-            <a className="l" href="#xonalar">Xonalar</a>
-            <a className="l" href="#qulayliklar">Qulayliklar</a>
-            <a className="l" href="#sharhlar">Sharhlar</a>
-            <a className="l" href="#manzil">Manzil</a>
+          <nav className="nav-links" aria-label={t("landing.public.menu")}>
+            <a className="l" href="#xonalar">{t("nav.rooms")}</a>
+            <a className="l" href="#qulayliklar">{t("landing.public.amenities")}</a>
+            <a className="l" href="#sharhlar">{t("nav.reviews")}</a>
+            <a className="l" href="#manzil">{t("landing.public.address")}</a>
           </nav>
           <div className="nav-actions">
+            <select
+              aria-label={t("common.language")}
+              value={locale}
+              onChange={(event) => {
+                const language = LANGUAGES.find((item) => item.code === event.target.value);
+                if (language) setLocale(language.code);
+              }}
+              style={{ borderRadius: 8, padding: "7px 8px", color: "inherit", background: isDark ? "#111" : "#fff" }}
+            >
+              {LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>{language.label}</option>
+              ))}
+            </select>
             <button
               className={`theme-toggle-btn ${isDark ? "theme-toggle-dark" : "theme-toggle-light"}`}
               id="theme"
-              aria-label={isDark ? "Yorug‘ rejimga o‘tish" : "Qorong‘i rejimga o‘tish"}
+              aria-label={isDark ? t("landing.public.lightTheme") : t("landing.public.darkTheme")}
               onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
-              title={isDark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
+              title={isDark ? t("landing.public.light") : t("landing.public.dark")}
             >
               {isDark ? <Sun size={19} strokeWidth={2.1} /> : <Moon size={19} strokeWidth={2.1} />}
             </button>
@@ -648,12 +703,12 @@ export default function LandingPage() {
                       <b>{currentUser.name}</b>
                       <span>
                         {currentUser.role === "GUEST"
-                          ? "Mehmon"
+                          ? t("landing.public.guestRole")
                           : currentUser.role === "MANAGER"
-                            ? "Menejer"
+                            ? t("landing.public.managerRole")
                             : currentUser.role === "ADMIN"
-                              ? "Administrator"
-                              : "Xodim"}
+                              ? t("landing.public.adminRole")
+                              : t("landing.public.staffRole")}
                       </span>
                     </div>
                     {currentUser.role !== "GUEST" && (
@@ -665,7 +720,7 @@ export default function LandingPage() {
                           navigate(currentUser.role === "ADMIN" ? "/admin" : currentUser.role === "MANAGER" ? "/manager" : "/staff");
                         }}
                       >
-                        Boshqaruv paneli
+                        {t("landing.public.dashboard")}
                       </button>
                     )}
                     <button
@@ -679,14 +734,14 @@ export default function LandingPage() {
                       }}
                     >
                       <LogOut size={15} />
-                      Chiqish
+                      {t("nav.logout")}
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <Link to="/login" className="login-btn" title="Tizimga kirish">
-                Kirish
+              <Link to="/login" className="login-btn" title={t("nav.login")}>
+                {t("nav.login")}
               </Link>
             )}
             <button
@@ -697,12 +752,12 @@ export default function LandingPage() {
                 if (el) el.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              Band qilish
+              {t("landing.public.book")}
             </button>
             <button
               type="button"
               className="mobile-nav-toggle"
-              aria-label={mobileNavOpen ? "Menyuni yopish" : "Menyuni ochish"}
+              aria-label={mobileNavOpen ? t("common.close") : t("landing.public.menu")}
               aria-expanded={mobileNavOpen}
               aria-controls="landing-mobile-nav"
               onClick={() => setMobileNavOpen((open) => !open)}
@@ -714,10 +769,10 @@ export default function LandingPage() {
         {mobileNavOpen && (
           <div id="landing-mobile-nav" className="mobile-nav-panel">
             <div className="wrap mobile-nav-inner">
-              <a href="#xonalar" onClick={() => setMobileNavOpen(false)}>Xonalar</a>
-              <a href="#qulayliklar" onClick={() => setMobileNavOpen(false)}>Qulayliklar</a>
-              <a href="#sharhlar" onClick={() => setMobileNavOpen(false)}>Sharhlar</a>
-              <a href="#manzil" onClick={() => setMobileNavOpen(false)}>Manzil</a>
+              <a href="#xonalar" onClick={() => setMobileNavOpen(false)}>{t("nav.rooms")}</a>
+              <a href="#qulayliklar" onClick={() => setMobileNavOpen(false)}>{t("landing.public.amenities")}</a>
+              <a href="#sharhlar" onClick={() => setMobileNavOpen(false)}>{t("nav.reviews")}</a>
+              <a href="#manzil" onClick={() => setMobileNavOpen(false)}>{t("landing.public.address")}</a>
               <button
                 type="button"
                 className="btn dk mobile-nav-cta"
@@ -727,7 +782,7 @@ export default function LandingPage() {
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                Band qilish
+                {t("landing.public.book")}
               </button>
             </div>
           </div>
@@ -738,30 +793,29 @@ export default function LandingPage() {
       <main id="top">
         {/* HERO SECTION */}
         <div className="landing-hero">
-          <div className="ph" role="img" aria-label="Origin Hotel binosi"></div>
+          <div className="ph" role="img" aria-label="Origin Hotel"></div>
           <div className="wrap">
             <div data-reveal>
               <div className="badge">
-                Qarshi shahar markazida
+                {t("landing.public.heroBadge")}
               </div>
               <h1 className="serif">
-                Shahar markazidagi <em>shinam</em> mehmonxona
+                {t("landing.public.heroTitle")}
               </h1>
               <p>
-                Qarshi markazida zamonaviy xonalar, shinam nonushta va 24 soat ishlaydigan qabulxona. Xush
-                kelibsiz.
+                {t("landing.public.heroText")}
               </p>
-              <ul className="hero-trust" aria-label="Mehmonxona afzalliklari">
-                <li><Wifi size={18} aria-hidden="true" />Bepul Wi-Fi</li>
-                <li><Clock size={18} aria-hidden="true" />24/7 qabulxona</li>
-                <li><Car size={18} aria-hidden="true" />Bepul avtoturargoh</li>
+              <ul className="hero-trust" aria-label={t("landing.public.trust")}>
+                <li><Wifi size={18} aria-hidden="true" />{t("landing.public.freeWifi")}</li>
+                <li><Clock size={18} aria-hidden="true" />{t("landing.public.reception247")}</li>
+                <li><Car size={18} aria-hidden="true" />{t("landing.public.freeParking")}</li>
               </ul>
               <div className="cta">
                 <a className="btn" href="#bron">
-                  Bron qilish
+                  {t("landing.public.book")}
                 </a>
                 <a className="btn o" href="#xonalar">
-                  Xonalarni ko‘rish
+                  {t("landing.public.viewRooms")}
                 </a>
               </div>
             </div>
@@ -772,12 +826,12 @@ export default function LandingPage() {
         <div className="wrap search" id="bron">
           <div className="panel" data-reveal>
             <div className="search-heading">
-              <h2>Bron qilish</h2>
-              <p>Sanalarni tanlang va bo‘sh xonalarni ko‘ring.</p>
+              <h2>{t("landing.public.book")}</h2>
+              <p>{t("landing.public.searchSubtitle")}</p>
             </div>
             <div className="sg">
               <div>
-                <label htmlFor="checkin-date">Kelish sanasi</label>
+                <label htmlFor="checkin-date">{t("bookings.checkIn")}</label>
                 <input
                   type="date"
                   id="checkin-date"
@@ -787,7 +841,7 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="checkout-date">Ketish sanasi</label>
+                <label htmlFor="checkout-date">{t("landing.public.checkout")}</label>
                 <input
                   type="date"
                   id="checkout-date"
@@ -797,16 +851,16 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label htmlFor="guests-select">Mehmonlar</label>
+                <label htmlFor="guests-select">{t("landing.quick.guests")}</label>
                 <select
                   id="guests-select"
                   value={guests}
                   onChange={(e) => setGuests(e.target.value)}
                 >
-                  <option value="1 kishi">1 kishi</option>
-                  <option value="2 kishi">2 kishi</option>
-                  <option value="3 kishi">3 kishi</option>
-                  <option value="4 kishi">4 kishi</option>
+                  <option value="1 kishi">{t("landing.public.oneGuest")}</option>
+                  <option value="2 kishi">{t("landing.public.twoGuests")}</option>
+                  <option value="3 kishi">{t("landing.public.threeGuests")}</option>
+                  <option value="4 kishi">{t("landing.public.fourGuests")}</option>
                 </select>
               </div>
               <button
@@ -816,16 +870,18 @@ export default function LandingPage() {
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
               >
-                Xonalarni ko‘rish
+                {t("landing.public.searchRooms")}
               </button>
             </div>
             <div className="info">
               {nightsCount > 0 ? (
                 <>
-                  Tanlangan sana: <b>{nightsCount} kecha</b>, {guests}. Narxlar quyidagi kartalarda hisoblandi.
+                  {t("landing.public.selectedDates")
+                    .replace("{nights}", String(nightsCount))
+                    .replace("{guests}", guestLabel(guests))}
                 </>
               ) : (
-                "Ketish sanasi kelish sanasidan keyin bo‘lishi kerak."
+                t("landing.public.invalidDates")
               )}
             </div>
           </div>
@@ -835,15 +891,15 @@ export default function LandingPage() {
         <section id="xonalar">
           <div className="wrap">
             <div className="h">
-              <h2 className="serif">Sizga mos xonani tanlang</h2>
-              <p>Narxlar bir kecha uchun, barcha soliqlar bilan. Xonani tanlang va bir necha soniyada onlayn band qiling.</p>
+              <h2 className="serif">{t("landing.public.roomsTitle")}</h2>
+              <p>{t("landing.public.roomsSubtitle")}</p>
             </div>
             <div className="rooms-carousel">
               {isSmallScreen && displayRooms.length > 1 && (
                 <button
                   type="button"
                   className="rooms-arrow rooms-arrow-previous"
-                  aria-label="Oldingi xonalar"
+                  aria-label={t("landing.public.previousRooms")}
                   onClick={() => scrollRooms(-1)}
                   disabled={!roomScrollState.canPrevious}
                 >
@@ -860,7 +916,7 @@ export default function LandingPage() {
                     {room.imageUrl ? (
                       <img
                         src={room.imageUrl}
-                        alt={`#${room.roomNumber} ${room.name} xonasi`}
+                        alt={t("landing.public.roomAlt").replace("{number}", room.roomNumber).replace("{type}", room.name)}
                         loading={roomIndex < roomPreviewCount ? "eager" : "lazy"}
                         decoding="async"
                       />
@@ -885,7 +941,7 @@ export default function LandingPage() {
                       </svg>
                     )}
                     <span className="tag">{room.tag}</span>
-                    <span className={`avail-tag ${room.isAvailable ? "ok" : room.availabilityLabel === "Tozalashda" ? "cleaning" : "busy"}`}>
+                    <span className={`avail-tag ${room.isAvailable ? "ok" : room.isCleaning ? "cleaning" : "busy"}`}>
                       {room.availabilityLabel}
                     </span>
                   </div>
@@ -898,15 +954,17 @@ export default function LandingPage() {
                       ))}
                     </div>
                     <button className="room-details-button" onClick={() => handleOpenRoomDetails(room)}>
-                      Batafsil <ChevronRight size={16} aria-hidden="true" />
+                      {t("landing.public.details")} <ChevronRight size={16} aria-hidden="true" />
                     </button>
                     <div className="rf">
                       <div className="price">
-                        {fmt(room.price)} so‘m
+                        {fmt(room.price, locale)} {t("common.currency")}
                         <small>
                           {nightsCount > 0
-                            ? `${nightsCount} kecha: ${fmt(room.price * nightsCount)} so‘m`
-                            : "bir kecha uchun"}
+                            ? t("landing.public.nightTotal")
+                              .replace("{nights}", String(nightsCount))
+                              .replace("{price}", `${fmt(room.price * nightsCount, locale)} ${t("common.currency")}`)
+                            : t("landing.public.nightPrice")}
                         </small>
                       </div>
                       <button
@@ -914,7 +972,7 @@ export default function LandingPage() {
                         onClick={() => handleOpenBooking(room.id)}
                         disabled={!room.isAvailable}
                       >
-                        Band qilish
+                        {t("landing.public.book")}
                       </button>
                     </div>
                   </div>
@@ -922,8 +980,8 @@ export default function LandingPage() {
               ))}
                 {visibleRooms.length === 0 && (
                   <div className="rooms-empty">
-                    <p>Hozircha xonalar topilmadi.</p>
-                    <span>Tanlangan sana yoki filtrlarga mos xona yo‘q.</span>
+                    <p>{t("landing.public.roomsEmpty")}</p>
+                    <span>{t("landing.public.roomsEmptyHint")}</span>
                   </div>
                 )}
               </div>
@@ -931,7 +989,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   className="rooms-arrow rooms-arrow-next"
-                  aria-label="Keyingi xonalar"
+                  aria-label={t("landing.public.nextRooms")}
                   onClick={() => scrollRooms(1)}
                   disabled={!roomScrollState.canNext}
                 >
@@ -947,7 +1005,9 @@ export default function LandingPage() {
                 aria-expanded={showAllRooms}
                 onClick={() => setShowAllRooms((show) => !show)}
               >
-                {showAllRooms ? "Kamroq ko‘rsatish" : `Barcha xonalarni ko‘rish (${displayRooms.length})`}
+                {showAllRooms
+                  ? t("landing.public.showLess")
+                  : t("landing.public.showAllRooms").replace("{n}", String(displayRooms.length))}
               </button>
             )}
           </div>
@@ -957,65 +1017,65 @@ export default function LandingPage() {
         <section id="qulayliklar" className="facilities-section">
           <div className="wrap">
             <div className="h" data-reveal>
-              <h2 className="serif">Qulayliklar</h2>
-              <p>Qulay turar joy uchun kerakli hamma narsa bir joyda.</p>
+              <h2 className="serif">{t("landing.public.amenities")}</h2>
+              <p>{t("landing.public.amenitiesSubtitle")}</p>
             </div>
             <div className="feat">
               <button type="button" className="f" onClick={() => setSelectedFacility("wifi")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0M12 19h.01" />
                 </svg>
-                <h3>Tezkor Wi-Fi</h3>
-                <p>Barcha xonalarda bepul va barqaror internet.</p>
+                <h3>{t("landing.public.wifiTitle")}</h3>
+                <p>{t("landing.public.wifiDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("breakfast")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M6 3v8M10 3v8M6 7h4M8 11v10M17 3c-2 2-2 6 0 8v10" />
                 </svg>
-                <h3>Nonushta</h3>
-                <p>Har kuni 07:00 dan 10:30 gacha shved stoli.</p>
+                <h3>{t("landing.public.breakfast")}</h3>
+                <p>{t("landing.public.breakfastDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("transfer")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M3 16l2-8h14l2 8M5 16v3M19 16v3M7 12h10" />
                 </svg>
-                <h3>Transfer</h3>
-                <p>Aeroport va vokzaldan olib ketamiz.</p>
+                <h3>{t("landing.public.transfer")}</h3>
+                <p>{t("landing.public.transferDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("security")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />
                 </svg>
-                <h3>Xavfsizlik</h3>
-                <p>Kuzatuv va xonadagi seyf har doim ishlaydi.</p>
+                <h3>{t("landing.public.security")}</h3>
+                <p>{t("landing.public.securityDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("meeting")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-5h4v5" />
                 </svg>
-                <h3>Yig‘ilish zali</h3>
-                <p>20 kishigacha, proyektor va ovoz tizimi bilan.</p>
+                <h3>{t("landing.public.meeting")}</h3>
+                <p>{t("landing.public.meetingDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("reception")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
                 </svg>
-                <h3>24/7 qabulxona</h3>
-                <p>Istalgan vaqtda ro‘yxatdan o‘tish mumkin.</p>
+                <h3>{t("landing.public.receptionTitle")}</h3>
+                <p>{t("landing.public.receptionDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("parking")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M5 17h14M7 17V7h10v10M9 21h6" />
                 </svg>
-                <h3>Avtoturargoh</h3>
-                <p>Mehmonlar uchun bepul va qo‘riqlanadigan.</p>
+                <h3>{t("landing.public.parkingTitle")}</h3>
+                <p>{t("landing.public.parkingDesc")}</p>
               </button>
               <button type="button" className="f" onClick={() => setSelectedFacility("spa")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M4 14c3-4 5 4 8 0s5 4 8 0M4 8c3-4 5 4 8 0s5 4 8 0" />
                 </svg>
-                <h3>Spa va sauna</h3>
-                <p>Ish kunidan keyin dam olish uchun.</p>
+                <h3>{t("landing.public.spa")}</h3>
+                <p>{t("landing.public.spaDesc")}</p>
               </button>
             </div>
           </div>
@@ -1029,14 +1089,14 @@ export default function LandingPage() {
             }}
           >
             <div className="md facility-dialog" role="dialog" aria-modal="true" aria-labelledby="facility-title">
-              <button className="x" aria-label="Yopish" onClick={() => setSelectedFacility(null)}>
+              <button className="x" aria-label={t("landing.public.facilityClose")} onClick={() => setSelectedFacility(null)}>
                 ✕
               </button>
-              <h3 id="facility-title">{FACILITY_INFORMATION[selectedFacility].title}</h3>
-              <p className="mm">{FACILITY_INFORMATION[selectedFacility].description}</p>
+              <h3 id="facility-title">{t(FACILITY_TRANSLATION_KEYS[selectedFacility].titleKey)}</h3>
+              <p className="mm">{t(FACILITY_TRANSLATION_KEYS[selectedFacility].descriptionKey)}</p>
               <ul className="facility-detail-list">
-                {FACILITY_INFORMATION[selectedFacility].items.map((item) => (
-                  <li key={item}>{item}</li>
+                {FACILITY_TRANSLATION_KEYS[selectedFacility].itemKeys.map((key) => (
+                  <li key={key}>{t(key)}</li>
                 ))}
               </ul>
             </div>
@@ -1046,29 +1106,29 @@ export default function LandingPage() {
         <section id="sharhlar">
           <div className="wrap">
             <div className="h" data-reveal>
-              <h2 className="serif">Mehmonlar nima deydi</h2>
-              <p>Namuna sharhlar haqiqiy mijoz fikri emas.</p>
-              <p className="review-swipe-hint">Boshqa sharhlarni ko‘rish uchun yon tomonga suring.</p>
+              <h2 className="serif">{t("landing.public.reviewsTitle")}</h2>
+              <p>{t("landing.public.sampleReviews")}</p>
+              <p className="review-swipe-hint">{t("landing.public.swipeReviews")}</p>
             </div>
             <div
               className="rev"
               role="region"
-              aria-label="Mehmonlar sharhlari. Keyingi sharh uchun yon tomonga suring."
+              aria-label={t("landing.public.reviewsAria")}
               tabIndex={0}
             >
               {SAMPLE_REVIEWS.map((review, index) => (
                 <article className="rv" key={review.id} data-reveal>
-                  <div className="st" role="img" aria-label={`${review.rating} yulduzdan ${review.rating}`}>
+                  <div className="st" role="img" aria-label={t("landing.public.starRating").replace("{n}", String(review.rating))}>
                     {"★".repeat(review.rating)}
                   </div>
-                  <p>{review.text}</p>
+                  <p>{t(review.textKey)}</p>
                   <div className="who">
                     <i className={`review-avatar review-avatar-${index % 4}`} aria-hidden="true">
                       {review.name.trim().charAt(0).toUpperCase() || "?"}
                     </i>
                     <div>
                       {review.name}
-                      <span>{review.context}</span>
+                      <span>{t(review.contextKey)}</span>
                     </div>
                   </div>
                 </article>
@@ -1081,8 +1141,8 @@ export default function LandingPage() {
         <section id="manzil" style={{ paddingTop: 0 }}>
           <div className="wrap">
             <div className="h" data-reveal>
-              <h2 className="serif">Bizni toping</h2>
-              <p>Shahar markazida, asosiy diqqatga sazovor joylarga yaqin.</p>
+              <h2 className="serif">{t("landing.public.locationTitle")}</h2>
+              <p>{t("landing.public.locationSubtitle")}</p>
             </div>
             <div className="loc">
               <div className="card" data-reveal>
@@ -1092,8 +1152,8 @@ export default function LandingPage() {
                     <path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
                   </svg>
                   <div>
-                    Qarshi, Amir Temur ko‘chasi, 15
-                    <span>Mustaqillik maydoniga 300 m</span>
+                    {t("landing.public.streetAddress")}
+                    <span>{t("landing.public.distance")}</span>
                   </div>
                 </div>
                 <div className="li">
@@ -1102,7 +1162,7 @@ export default function LandingPage() {
                   </svg>
                   <div>
                     <a href="tel:+998712000000">+998 71 200 00 00</a>
-                    <span>Har kuni, 24 soat</span>
+                    <span>{t("landing.public.openDaily")}</span>
                   </div>
                 </div>
                 <div className="li">
@@ -1111,7 +1171,7 @@ export default function LandingPage() {
                   </svg>
                   <div>
                     info@originhotel.uz
-                    <span>24 soat ichida javob beramiz</span>
+                    <span>{t("landing.public.replyWithinDay")}</span>
                   </div>
                 </div>
                 <div className="li">
@@ -1119,24 +1179,24 @@ export default function LandingPage() {
                     <path d="M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
                   </svg>
                   <div>
-                    Kelish 14:00, ketish 12:00
-                    <span>Erta kelish so‘rov bo‘yicha</span>
+                    {t("landing.public.checkinCheckout")}
+                    <span>{t("landing.public.earlyCheckin")}</span>
                   </div>
                 </div>
               </div>
               <div className="map" data-reveal>
                 <iframe
-                  title="Origin Hotel joylashuvi"
+                  title={t("landing.public.mapTitle")}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
-                  aria-label="OpenStreetMap xaritasida Origin Hotel, Qarshi"
+                  aria-label={t("landing.public.mapAria")}
                 />
                 <div className="map-label">
                   <i aria-hidden="true" />
                   <span>
                     <b>Origin Hotel</b>
-                    <small>Qarshi markazi</small>
+                    <small>{t("landing.public.cityCenter")}</small>
                   </span>
                 </div>
                 <a
@@ -1144,9 +1204,9 @@ export default function LandingPage() {
                   href="https://www.google.com/maps/place/Origin+Hotel/@38.8442221,65.7958732,19.38z/data=!4m6!3m5!1s0x3f4ea7000943d029:0xb6072f27825eea07!8m2!3d38.8442376!4d65.7958525!16s%2Fg%2F11zwqnh0w1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Origin Hotel, Qarshi manzilini Google Maps’da ochish"
+                  aria-label={t("landing.public.openGoogleMaps")}
                 >
-                  Xaritada ochish
+                  {t("landing.public.openMap")}
                 </a>
               </div>
             </div>
@@ -1164,38 +1224,37 @@ export default function LandingPage() {
                 <span>Origin Hotel</span>
               </a>
               <p>
-                Qarshi markazidagi zamonaviy mehmonxona. Qulay xonalar, shinam nonushta va 24 soat ishlaydigan
-                qabulxona.
+                {t("landing.public.footerAbout")}
               </p>
             </div>
             <div>
-              <h4>Sahifalar</h4>
-              <a href="#xonalar">Xonalar</a>
-              <a href="#qulayliklar">Qulayliklar</a>
-              <a href="#sharhlar">Sharhlar</a>
-              <a href="#manzil">Manzil</a>
-              <Link to="/login" style={{ opacity: 0.75 }}>Admin panel</Link>
+              <h4>{t("landing.public.pages")}</h4>
+              <a href="#xonalar">{t("nav.rooms")}</a>
+              <a href="#qulayliklar">{t("landing.public.amenities")}</a>
+              <a href="#sharhlar">{t("nav.reviews")}</a>
+              <a href="#manzil">{t("landing.public.address")}</a>
+              <Link to="/login" style={{ opacity: 0.75 }}>{t("landing.public.adminPanel")}</Link>
             </div>
             <div>
-              <h4>Ish vaqti</h4>
-              <span>Qabulxona: 24 soat</span>
-              <span>Kelish: 14:00</span>
-              <span>Ketish: 12:00</span>
-              <span>Nonushta: 07:00–10:30</span>
+              <h4>{t("landing.public.hours")}</h4>
+              <span>{t("landing.public.frontDesk")}</span>
+              <span>{t("landing.public.arrival")}</span>
+              <span>{t("landing.public.departure")}</span>
+              <span>{t("landing.public.breakfastHours")}</span>
             </div>
             <div>
-              <h4>Aloqa</h4>
+              <h4>{t("landing.public.contact")}</h4>
               <a href="tel:+998712000000">+998 71 200 00 00</a>
               <a href="mailto:info@originhotel.uz">info@originhotel.uz</a>
-              <span>Qarshi, Amir Temur ko‘chasi, 15</span>
+              <span>{t("landing.public.streetAddress")}</span>
             </div>
           </div>
           <div className="fb">
-            <span>© 2026 Origin Hotel. Barcha huquqlar himoyalangan.</span>
+            <span>{t("landing.public.rights")}</span>
             <Link to="/login" style={{ color: "inherit", opacity: 0.65, textDecoration: "none", fontSize: "13px" }}>
-              Xodimlar / Admin tizimi
+              {t("landing.public.staffSystem")}
             </Link>
-            <span>Qarshi, O‘zbekiston</span>
+            <span>{t("landing.public.country")}</span>
           </div>
         </div>
       </footer>
@@ -1213,14 +1272,14 @@ export default function LandingPage() {
             aria-modal="true"
             aria-labelledby="room-details-title"
           >
-            <button className="x" aria-label="Yopish" onClick={handleCloseRoomDetails}>
+            <button className="x" aria-label={t("landing.public.close")} onClick={handleCloseRoomDetails}>
               ✕
             </button>
             {detailsRoom.imageUrl ? (
               <img
                 className="room-details-image"
                 src={detailsRoom.imageUrl}
-                alt={`#${detailsRoom.roomNumber} ${detailsRoom.name} xonasi`}
+                alt={t("landing.public.roomAlt").replace("{number}", detailsRoom.roomNumber).replace("{type}", detailsRoom.name)}
               />
             ) : (
               <div
@@ -1232,21 +1291,21 @@ export default function LandingPage() {
                 {detailsRoom.roomNumber} · {detailsRoom.name}
               </div>
             )}
-            <h2 id="room-details-title">{detailsRoom.roomNumber} · {detailsRoom.name} xonasi</h2>
+            <h2 id="room-details-title">{t("landing.public.roomDetails").replace("{number}", detailsRoom.roomNumber).replace("{type}", detailsRoom.name)}</h2>
             <p className="room-details-description">{detailsRoom.desc}</p>
             <div className="chips room-details-chips">
               {detailsRoom.chips.map((chip) => (
                 <span key={chip}>{chip}</span>
               ))}
             </div>
-            <h3>Qulayliklar</h3>
+            <h3>{t("landing.public.amenities")}</h3>
             <ul className="room-amenities">
               {detailsRoom.amenities.map((amenity) => (
                 <li key={amenity}>{amenity}</li>
               ))}
             </ul>
             <div className="room-details-footer">
-              <strong>{fmt(detailsRoom.price)} so‘m <span>/ kecha</span></strong>
+              <strong>{fmt(detailsRoom.price, locale)} {t("common.currency")} <span>/ {t("landing.public.nightPrice")}</span></strong>
               <button
                 className="btn dk"
                 onClick={() => {
@@ -1255,7 +1314,7 @@ export default function LandingPage() {
                 }}
                 disabled={!detailsRoom.isAvailable}
               >
-                Band qilish
+                {t("landing.public.book")}
               </button>
             </div>
           </div>
@@ -1271,23 +1330,23 @@ export default function LandingPage() {
           }}
         >
           <div className="md" role="dialog" aria-modal="true" aria-labelledby="mt">
-            <button className="x" aria-label="Yopish" onClick={handleCloseModal}>
+            <button className="x" aria-label={t("landing.public.close")} onClick={handleCloseModal}>
               ✕
             </button>
 
             <div className="stp" id="stp">
-              <span className={modalStep === 0 ? "on" : ""}>Bronlash</span>
-              <span className={modalStep === 1 ? "on" : ""}>Tasdiq</span>
+              <span className={modalStep === 0 ? "on" : ""}>{t("landing.public.bookingSteps")}</span>
+              <span className={modalStep === 1 ? "on" : ""}>{t("landing.public.confirmation")}</span>
             </div>
 
             {/* STEP 0: XULOSA */}
             {modalStep === 0 && (
               <div>
                 <div>
-                  <h3 id="mt">{selectedRoom.roomNumber} · {selectedRoom.name} xonasi</h3>
+                  <h3 id="mt">{selectedRoom.roomNumber} · {selectedRoom.name} {t('landing.roomSuffix')}</h3>
                   <div className="sm booking-summary-edit">
                     <div>
-                      <label htmlFor="modal-checkin">Kelish</label>
+                      <label htmlFor="modal-checkin">{t("landing.public.arrivalShort")}</label>
                       <input
                         id="modal-checkin"
                         type="date"
@@ -1297,7 +1356,7 @@ export default function LandingPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="modal-checkout">Ketish</label>
+                      <label htmlFor="modal-checkout">{t("landing.public.checkout")}</label>
                       <input
                         id="modal-checkout"
                         type="date"
@@ -1307,23 +1366,23 @@ export default function LandingPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="modal-guests">Mehmonlar</label>
+                      <label htmlFor="modal-guests">{t("landing.quick.guests")}</label>
                       <select
                         id="modal-guests"
                         value={guests}
                         onChange={(event) => setGuests(event.target.value)}
                       >
-                        <option value="1 kishi">1 kishi</option>
-                        <option value="2 kishi">2 kishi</option>
-                        <option value="3 kishi">3 kishi</option>
-                        <option value="4 kishi">4 kishi</option>
+                        <option value="1 kishi">{t("landing.public.oneGuest")}</option>
+                        <option value="2 kishi">{t("landing.public.twoGuests")}</option>
+                        <option value="3 kishi">{t("landing.public.threeGuests")}</option>
+                        <option value="4 kishi">{t("landing.public.fourGuests")}</option>
                       </select>
                     </div>
                   </div>
 
                   {nightsCount <= 0 && (
                     <p className="err" role="alert">
-                      Ketish sanasi kelish sanasidan keyin bo‘lishi kerak.
+                      {t("landing.public.invalidDates")}
                     </p>
                   )}
 
@@ -1333,7 +1392,7 @@ export default function LandingPage() {
                         handleConfirmBooking();
                       }}
                     >
-                      <h4>Qo‘shimcha xizmatlar</h4>
+                      <h4>{t("landing.public.extraServices")}</h4>
                       {EXTRAS.map((extra) => (
                         <label key={extra.k} className="ex">
                           <input
@@ -1347,26 +1406,26 @@ export default function LandingPage() {
                             }
                           />
                           <div>
-                            {extra.name}
-                            <span>{extra.desc}</span>
+                            {t(extra.k === "b" ? "landing.extra.breakfast" : extra.k === "t" ? "landing.extra.transfer" : "landing.extra.lateCheckout")}
+                            <span>{extra.k === "b" ? t("landing.public.breakfastEveryNight") : t("landing.public.oneTime")}</span>
                           </div>
-                          <b>+{fmt(extra.price)}</b>
+                          <b>+{fmt(extra.price, locale)} {t("common.currency")}</b>
                         </label>
                       ))}
 
                       <div className="fld">
-                        <label htmlFor="bn">To‘liq ism va familiya *</label>
+                        <label htmlFor="bn">{t("landing.public.fullName")} *</label>
                         <input
                           id="bn"
                           value={guestName}
                           onChange={(e) => setGuestName(e.target.value)}
-                          placeholder="Masalan: Aliyev Jasur"
+                          placeholder={t("landing.public.exampleName")}
                           autoComplete="name"
                           required
                         />
                       </div>
                       <div className="fld">
-                        <label htmlFor="bp">Telefon raqami *</label>
+                        <label htmlFor="bp">{t("landing.public.contactPhone")} *</label>
                         <input
                           id="bp"
                           type="tel"
@@ -1378,42 +1437,42 @@ export default function LandingPage() {
                         />
                       </div>
                       <div className="fld">
-                        <label htmlFor="bpass">Pasport seriya va raqami *</label>
+                        <label htmlFor="bpass">{t("landing.public.passport")} *</label>
                         <input
                           id="bpass"
                           value={guestPassport}
                           onChange={handlePassportChange}
-                          placeholder="Masalan: AA 1234567"
+                          placeholder={t("landing.public.examplePassport")}
                           maxLength={10}
                           style={{ textTransform: "uppercase", letterSpacing: "1px", fontWeight: 600 }}
                           required
                         />
                       </div>
                       <div className="fld">
-                        <label htmlFor="baddr">Doimiy yashash manzili *</label>
+                        <label htmlFor="baddr">{t("landing.public.homeAddress")} *</label>
                         <input
                           id="baddr"
                           value={guestAddress}
                           onChange={(e) => setGuestAddress(e.target.value)}
-                          placeholder="Masalan: Toshkent shahri"
+                          placeholder={t("landing.public.exampleAddress")}
                           required
                         />
                       </div>
-                      <label>To‘lov usuli</label>
+                      <label>{t("landing.public.paymentMethod")}</label>
                       <div className="pay">
                         <button
                           type="button"
                           className={payMethod === "hotel" ? "on" : ""}
                           onClick={() => setPayMethod("hotel")}
                         >
-                          Mehmonxonada to‘layman
+                          {t("landing.public.payAtHotel")}
                         </button>
                         <button
                           type="button"
                           className={payMethod === "card" ? "on" : ""}
                           onClick={() => setPayMethod("card")}
                         >
-                          Karta orqali
+                          {t("landing.public.payByCard")}
                         </button>
                       </div>
 
@@ -1425,13 +1484,13 @@ export default function LandingPage() {
 
                       <div className="tt" style={{ marginTop: 0 }}>
                         <span>
-                          {nightsCount} kecha × {fmt(selectedRoom.price)} so‘m + xizmatlar
+                          {nightsCount} × {fmt(selectedRoom.price, locale)} {t("common.currency")} + {t("landing.public.services")}
                         </span>
-                        <b>{fmt(calculateTotal)} so‘m</b>
+                        <b>{fmt(calculateTotal, locale)} {t("common.currency")}</b>
                       </div>
 
                       <button className="btn dk w" type="submit" disabled={nightsCount <= 0 || bookingLoading}>
-                        {bookingLoading ? "Bron tasdiqlanmoqda..." : "Bronni tasdiqlash"}
+                        {bookingLoading ? t("landing.public.confirming") : t("landing.public.confirmBooking")}
                       </button>
                     </form>
                 </div>
@@ -1446,28 +1505,28 @@ export default function LandingPage() {
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                   </svg>
                 </div>
-                <h3 id="mt">Bron qabul qilindi</h3>
+                <h3 id="mt">{t("landing.public.bookingAccepted")}</h3>
                 <p className="mm" style={{ marginTop: -6 }}>
-                  Bron raqami: <span className="code">{bookingCode}</span>
+                  {t("landing.public.bookingNumber")} <span className="code">{bookingCode}</span>
                 </p>
 
                 <div className="rw">
-                  <span>Xona</span>
+                  <span>{t("dashboard.room")}</span>
                   <b>{selectedRoom.roomNumber} · {selectedRoom.name}</b>
                 </div>
                 <div className="rw">
-                  <span>Sanalar</span>
+                  <span>{t("landing.public.dates")}</span>
                   <b>
-                    {formatDateDisplay(checkIn)} — {formatDateDisplay(checkOut)}
+                    {formatDateDisplay(checkIn, locale)} — {formatDateDisplay(checkOut, locale)}
                   </b>
                 </div>
                 <div className="rw">
-                  <span>To‘lov</span>
-                  <b>{payMethod === "card" ? "Karta (havola yuboriladi)" : "Mehmonxonada"}</b>
+                  <span>{t("landing.public.payment")}</span>
+                  <b>{payMethod === "card" ? t("landing.public.cardPaymentInfo") : t("landing.public.hotelPayment")}</b>
                 </div>
                 <div className="rw">
-                  <span>Jami</span>
-                  <b>{fmt(calculateTotal)} so‘m</b>
+                  <span>{t("landing.public.total")}</span>
+                  <b>{fmt(calculateTotal, locale)} {t("common.currency")}</b>
                 </div>
 
                 <div className="adm">
@@ -1483,18 +1542,18 @@ export default function LandingPage() {
                   <div>
                     <b>{guestName.trim()}</b>
                     <span>
-                      {selectedRoom.roomNumber} · {selectedRoom.name} · {nightsCount} kecha · admin panelga tushdi
+                      {selectedRoom.roomNumber} · {selectedRoom.name} · {nightsCount} · {t("landing.public.bookingSent")}
                     </span>
                   </div>
-                  <span className="pill">Kutilmoqda</span>
+                  <span className="pill">{t("landing.public.pending")}</span>
                 </div>
 
                 <p className="mm" style={{ fontSize: 14 }}>
-                  Administrator bronni tasdiqlaydi va 15 daqiqa ichida {guestPhone} raqamiga qo‘ng‘iroq qiladi.
+                  {t("landing.public.adminWillCall").replace("{phone}", guestPhone)}
                 </p>
 
                 <button className="btn dk w" onClick={handleCloseModal}>
-                  Yopish
+                  {t("landing.public.close")}
                 </button>
               </div>
             )}

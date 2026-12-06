@@ -1,7 +1,11 @@
 /** Resolve only known application destinations; never redirect to an external URL. */
 export function getPostLoginPath(role: 'ADMIN' | 'MANAGER' | 'STAFF' | 'GUEST' | string, from: unknown): string {
   if (role === 'GUEST') {
-    return typeof from === 'string' && from.startsWith('/') && !from.startsWith('/login') && !from.startsWith('/register')
+    return typeof from === 'string' &&
+      from.startsWith('/') &&
+      !from.startsWith('/login') &&
+      !from.startsWith('/register') &&
+      !/^\/(admin|manager|staff)(\/|$)/.test(from)
       ? from
       : '/';
   }

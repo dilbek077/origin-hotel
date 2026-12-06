@@ -24,7 +24,6 @@ import { CheckInConfirmDialog } from "@/components/bookings/CheckInConfirmDialog
 import { CheckOutConfirmModal } from "@/components/bookings/CheckOutConfirmModal";
 import { ConfirmActionModal } from "@/components/common/ConfirmActionModal";
 import Modal from "@/components/common/Modal";
-import { useTheme } from '@/theme';
 import { useTranslation } from '@/i18n';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +45,6 @@ const TABS: FilterTab[] = [
 
 export default function Bookings() {
   const { pathname } = useLocation();
-  const { isDark } = useTheme();
   const { t, locale, translateStatus } = useTranslation();
   const isStaff = localStorage.getItem("role") === "STAFF";
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -106,7 +104,7 @@ export default function Bookings() {
   };
 
   const formatPrice = (price: number): string => {
-    return price.toLocaleString(locale === 'uz' ? 'uz-UZ' : 'en-US') + ' ' + t('common.currency');
+    return price.toLocaleString(locale) + ' ' + t('common.currency');
   };
 
   const handleCheckIn = (id: number) => {
@@ -127,7 +125,7 @@ export default function Bookings() {
 
   const updateBookingStatus = (booking: Booking, status: BookingStatus) => {
     const result = StorageService.updateBooking({ ...booking, status });
-    setStatusActionError(result.success ? "" : result.error || "Bron holatini o‘zgartirib bo‘lmadi.");
+    setStatusActionError(result.success ? "" : result.error || t("bookings.statusUpdateFailed"));
   };
 
   const actionView = pathname.endsWith("/kelish-ketish");
@@ -211,11 +209,11 @@ export default function Bookings() {
       {!actionView && (
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
-            { status: "Yashamoqda" as const, label: translateStatus("Yashamoqda"), subtitle: "Hozir mehmonxonada", icon: Users, tone: "blue" },
-            { status: "Tasdiqlangan" as const, label: translateStatus("Tasdiqlangan"), subtitle: "Tasdiqlangan bronlar", icon: CalendarCheck, tone: "emerald" },
-            { status: "Kutilmoqda" as const, label: translateStatus("Kutilmoqda"), subtitle: "Tasdiq kutilmoqda", icon: Clock3, tone: "amber" },
-            { status: "Tugatilgan" as const, label: translateStatus("Tugatilgan"), subtitle: "Yakunlangan bronlar", icon: Check, tone: "slate" },
-            { status: "Bekor" as const, label: translateStatus("Bekor"), subtitle: "Bekor qilingan bronlar", icon: CircleDollarSign, tone: "red" },
+            { status: "Yashamoqda" as const, label: translateStatus("Yashamoqda"), subtitle: t("bookings.status.inHotel"), icon: Users, tone: "blue" },
+            { status: "Tasdiqlangan" as const, label: translateStatus("Tasdiqlangan"), subtitle: t("bookings.status.confirmed"), icon: CalendarCheck, tone: "emerald" },
+            { status: "Kutilmoqda" as const, label: translateStatus("Kutilmoqda"), subtitle: t("bookings.status.pending"), icon: Clock3, tone: "amber" },
+            { status: "Tugatilgan" as const, label: translateStatus("Tugatilgan"), subtitle: t("bookings.status.completed"), icon: Check, tone: "slate" },
+            { status: "Bekor" as const, label: translateStatus("Bekor"), subtitle: t("bookings.status.cancelled"), icon: CircleDollarSign, tone: "red" },
           ].map(({ status, label, subtitle, icon: Icon, tone }) => (
             <button
               key={status}
@@ -691,33 +689,33 @@ export default function Bookings() {
           title={`${t('bookings.detailsTitle')} #${viewBooking.id}`}
         >
           <div className="space-y-4">
-            <div className={isDark ? "p-4 bg-[#0d1419] rounded-xl space-y-3 text-sm" : "p-4 bg-gray-50 rounded-xl space-y-3 text-sm"}>
+            <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('dashboard.guest')}:</span>
-                <span className="font-bold text-gray-900 dark:text-white">{viewBooking.guest}</span>
+                <span className="text-muted-foreground">{t('dashboard.guest')}:</span>
+                <span className="font-bold text-foreground">{viewBooking.guest}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('dashboard.room')}:</span>
-                <span className="font-semibold text-gray-800 dark:text-slate-200">{viewBooking.room}</span>
+                <span className="text-muted-foreground">{t('dashboard.room')}:</span>
+                <span className="font-semibold text-foreground">{viewBooking.room}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('bookings.checkIn')} — {t('bookings.checkOut')}:</span>
-                <span className="font-semibold text-gray-800 dark:text-slate-200">
+                <span className="text-muted-foreground">{t('bookings.checkIn')} — {t('bookings.checkOut')}:</span>
+                <span className="font-semibold text-foreground">
                   {viewBooking.checkIn} — {viewBooking.checkOut} ({viewBooking.nights} {t('bookings.nights')})
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('common.status')}:</span>
+                <span className="text-muted-foreground">{t('common.status')}:</span>
                 {getStatusBadge(viewBooking.status)}
               </div>
-              <div className={`flex justify-between pt-2 border-t ${isDark ? "border-slate-700" : "border-gray-200"}`}>
-                <span className="text-gray-400 dark:text-slate-400">{t('bookings.totalSum')}:</span>
-                <span className="font-bold text-blue-600 dark:text-sky-400 text-base">{formatPrice(viewBooking.price)}</span>
+              <div className="flex justify-between border-t border-border pt-2">
+                <span className="text-muted-foreground">{t('bookings.totalSum')}:</span>
+                <span className="text-base font-bold text-foreground">{formatPrice(viewBooking.price)}</span>
               </div>
               {viewBooking.notes && (
-                <div className={`pt-2 border-t ${isDark ? "border-slate-700" : "border-gray-200"}`}>
-                  <span className="block text-gray-400 dark:text-slate-400 mb-1">{t('common.notes')}:</span>
-                  <div className={isDark ? "flex items-start gap-2 bg-[#0a0f13] p-2.5 rounded-lg border border-[#1c252d] text-xs text-slate-300" : "flex items-start gap-2 bg-white p-2.5 rounded-lg border border-gray-200 text-xs text-gray-700"}>
+                <div className="border-t border-border pt-2">
+                  <span className="mb-1 block text-muted-foreground">{t('common.notes')}:</span>
+                  <div className="flex items-start gap-2 rounded-lg border border-border bg-background p-2.5 text-xs text-foreground">
                     <FileText size={14} className="text-gray-400 mt-0.5" />
                     <span>{viewBooking.notes}</span>
                   </div>
@@ -728,11 +726,7 @@ export default function Bookings() {
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setViewBooking(null)}
-                className={
-                  isDark
-                    ? "px-5 py-2 bg-[#10171d] hover:bg-[#17212a] text-slate-200 font-semibold text-sm rounded-xl transition cursor-pointer"
-                    : "px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition cursor-pointer"
-                }
+                className="cursor-pointer rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
               >
                 {t('common.close')}
               </button>

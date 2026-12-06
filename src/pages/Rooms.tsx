@@ -6,7 +6,7 @@ import RoomModal from "@/components/rooms/RoomModal";
 import Modal from "@/components/common/Modal";
 import { ConfirmActionModal } from "@/components/common/ConfirmActionModal";
 import { useTheme } from '@/theme';
-import { useTranslation } from '@/i18n';
+import { getRoomCapacityCount, useTranslation } from '@/i18n';
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -20,7 +20,7 @@ const STATUS_OPTIONS = ["Barchasi", "Bo'sh", "Band", "Tozalashda", "Ta'mirda"] a
 
 export default function Rooms() {
   const { isDark } = useTheme();
-  const { t, locale, translateStatus, translateRoomType } = useTranslation();
+  const { t, locale, translateStatus, translateRoomType, translateRoomCapacity } = useTranslation();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("Barchasi");
@@ -70,7 +70,7 @@ export default function Rooms() {
   };
 
   const formatPrice = (amount: number): string => {
-    return amount.toLocaleString(locale === 'uz' ? 'uz-UZ' : 'en-US') + ' ' + t('common.currency');
+    return amount.toLocaleString(locale) + ' ' + t('common.currency');
   };
 
   const filtered = rooms.filter((room) => {
@@ -154,7 +154,7 @@ export default function Rooms() {
               {t('nav.rooms')}
             </h1>
             <p className={`mt-1 text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-              Qavatlar, narxlar va xonalar holatini bir joyda boshqaring.
+              {t("rooms.description")}
             </p>
           </div>
 
@@ -164,7 +164,7 @@ export default function Rooms() {
             className="w-full sm:w-auto"
           >
             <Plus className="size-4" />
-            Xona qo‘shish
+            {t("rooms.add")}
           </Button>
         </div>
 
@@ -209,21 +209,21 @@ export default function Rooms() {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-sm font-medium">{vacantCount} ta bo‘sh</span>
+              <span className="text-sm font-medium">{t("rooms.vacantCount").replace("{n}", String(vacantCount))}</span>
             </div>
 
             <div className={`flex h-12 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-sm font-medium">{occupiedCount} ta band</span>
+              <span className="text-sm font-medium">{t("rooms.occupiedCount").replace("{n}", String(occupiedCount))}</span>
             </div>
 
             <div className={`flex h-12 items-center gap-3 rounded-xl border px-4 shadow-sm ${statShell}`}>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-600">
                 <BedDouble className="h-4 w-4" />
               </span>
-              <span className="text-sm font-medium">{rooms.length} ta jami</span>
+              <span className="text-sm font-medium">{t("rooms.totalCount").replace("{n}", String(rooms.length))}</span>
             </div>
           </div>
 
@@ -240,13 +240,13 @@ export default function Rooms() {
                   key={room.id}
                   className={`overflow-hidden rounded-[18px] border transition hover:-translate-y-0.5 hover:shadow-lg ${isDark ? "border-[#1c252d] bg-[#0a0f13] text-slate-200 hover:border-slate-600 hover:shadow-black/20" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:shadow-slate-200/70"}`}
                 >
-                  <div className={`relative h-48 ${isDark ? "bg-[#111a20]" : "bg-slate-100"}`}>
+                  <div className={`relative h-48 overflow-hidden ${isDark ? "bg-[#111a20]" : "bg-slate-100"}`}>
                     {room.imageUrl ? (
-                      <img src={room.imageUrl} alt={`${room.number}-xona`} className="h-full w-full object-cover" />
+                      <img src={room.imageUrl} alt={`${t("dashboard.room")} ${room.number}`} className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-500">
                         <BedDouble size={34} strokeWidth={1.5} />
-                        <span className="text-xs">Rasm qo‘shilmagan</span>
+                        <span className="text-xs">{t("rooms.imageMissing")}</span>
                       </div>
                     )}
                     <div className="absolute left-3 top-3">{getStatusBadge(room.status)}</div>
@@ -262,18 +262,18 @@ export default function Rooms() {
 
                     <div className={`mt-4 grid grid-cols-2 gap-3 border-t py-4 text-sm ${isDark ? "border-[#1c252d]" : "border-slate-100"}`}>
                       <div>
-                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>Qavat</p>
-                        <p className="mt-1 font-medium">{room.floor} qavat</p>
+                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>{t("rooms.floor")}</p>
+                        <p className="mt-1 font-medium">{t("rooms.floorNumber").replace("{n}", String(room.floor))}</p>
                       </div>
                       <div>
-                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>Mehmonlar</p>
-                        <p className="mt-1 font-medium">{room.capacity} kishi</p>
+                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>{t("common.guests")}</p>
+                        <p className="mt-1 font-medium">{getRoomCapacityCount(room.capacity) ?? room.capacity}</p>
                       </div>
                     </div>
 
                     <div className="flex items-end justify-between gap-3">
                       <div>
-                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>1 kecha uchun</p>
+                        <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>{t("common.perNight")}</p>
                         <p className={`mt-1 font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{formatPrice(room.pricePerNight)}</p>
                       </div>
                       <div className={`flex items-center gap-1 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
@@ -322,42 +322,38 @@ export default function Rooms() {
         >
           <div className="space-y-4">
             {viewRoom.imageUrl && (
-              <img src={viewRoom.imageUrl} alt={`${viewRoom.number}-xona`} className="h-56 w-full rounded-xl object-cover" />
+              <img src={viewRoom.imageUrl} alt={`${t("dashboard.room")} ${viewRoom.number}`} className="h-56 w-full rounded-xl object-cover" />
             )}
-            <div className={isDark ? "p-4 bg-slate-800/80 rounded-xl space-y-2.5 text-sm" : "p-4 bg-gray-50 rounded-xl space-y-2.5 text-sm"}>
+            <div className="space-y-2.5 rounded-xl border border-border bg-muted/40 p-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('rooms.number')}:</span>
-                <span className="font-bold text-gray-900 dark:text-white">#{viewRoom.number}</span>
+                <span className="text-muted-foreground">{t('rooms.number')}:</span>
+                <span className="font-bold text-foreground">#{viewRoom.number}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('rooms.type')}:</span>
-                <span className="font-semibold text-gray-800 dark:text-slate-200">{translateRoomType(viewRoom.type)}</span>
+                <span className="text-muted-foreground">{t('rooms.type')}:</span>
+                <span className="font-semibold text-foreground">{translateRoomType(viewRoom.type)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('rooms.floor')}:</span>
-                <span className="font-semibold text-gray-800 dark:text-slate-200">{viewRoom.floor}-{t('common.floor')}</span>
+                <span className="text-muted-foreground">{t('rooms.floor')}:</span>
+                <span className="font-semibold text-foreground">{viewRoom.floor}-{t('common.floor')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('rooms.capacity')}:</span>
-                <span className="font-semibold text-gray-800 dark:text-slate-200">{viewRoom.capacity}</span>
+                <span className="text-muted-foreground">{t('rooms.capacity')}:</span>
+                <span className="font-semibold text-foreground">{translateRoomCapacity(viewRoom.capacity)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-400 dark:text-slate-400">{t('common.status')}:</span>
+                <span className="text-muted-foreground">{t('common.status')}:</span>
                 {getStatusBadge(viewRoom.status)}
               </div>
-              <div className={`flex justify-between pt-2 border-t ${isDark ? "border-slate-700" : "border-gray-200"}`}>
-                <span className="text-gray-400 dark:text-slate-400">{t('common.perNight')}:</span>
-                <span className="font-bold text-blue-600 dark:text-sky-400 text-base">{formatPrice(viewRoom.pricePerNight)}</span>
+              <div className="flex justify-between border-t border-border pt-2">
+                <span className="text-muted-foreground">{t('common.perNight')}:</span>
+                <span className="text-base font-bold text-foreground">{formatPrice(viewRoom.pricePerNight)}</span>
               </div>
             </div>
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setViewRoom(null)}
-                className={
-                  isDark
-                    ? "px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl transition cursor-pointer"
-                    : "px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition cursor-pointer"
-                }
+                className="cursor-pointer rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
               >
                 {t('common.close')}
               </button>

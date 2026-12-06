@@ -17,11 +17,13 @@ import {
 import { registerMockUser, storeUserSession } from '@/services/mockAuth';
 import { BookingStateService } from '@/services/bookingState';
 import { useTheme } from '@/theme';
+import { LANGUAGES, useTranslation } from '@/i18n';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
+  const { t, locale, setLocale } = useTranslation();
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -60,27 +62,27 @@ export default function RegisterPage() {
     const phoneDigits = phone.replace(/\D/g, '');
 
     if (!cleanFirst) {
-      setError('Iltimos, ismingizni kiriting.');
+      setError(t('register.nameRequired'));
       return;
     }
 
     if (!cleanLast) {
-      setError('Iltimos, familiyangizni kiriting.');
+      setError(t('register.lastNameRequired'));
       return;
     }
 
     if (phoneDigits.length < 9) {
-      setError('Iltimos, telefon raqamingizni to‘liq kiriting (+998 XX XXX XX XX).');
+      setError(t('register.phoneRequired'));
       return;
     }
 
     if (password.length < 6) {
-      setError('Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
+      setError(t('register.passwordShort'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Kiritilgan parollar bir-biriga mos kelmadi.');
+      setError(t('register.passwordMismatch'));
       return;
     }
 
@@ -95,7 +97,9 @@ export default function RegisterPage() {
       });
 
       if (!res.success || !res.user) {
-        setError(res.error || 'Ro‘yxatdan o‘tishda xatolik yuz berdi.');
+        setError(res.error === 'Ushbu telefon raqami allaqachon ro‘yxatdan o‘tgan.'
+          ? t('register.phoneExists')
+          : res.error || t('register.failed'));
         setLoading(false);
         return;
       }
@@ -108,7 +112,7 @@ export default function RegisterPage() {
         navigate('/', { replace: true });
       }
     } catch {
-      setError('Kutilmagan xatolik yuz berdi. Iltimos, qaytadan urinib ko‘ring.');
+      setError(t('register.unexpected'));
       setLoading(false);
     }
   };
@@ -136,7 +140,7 @@ export default function RegisterPage() {
             className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Asosiy sahifaga qaytish</span>
+            <span>{t('register.back')}</span>
           </Link>
 
           <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight text-neutral-900 dark:text-white">
@@ -147,11 +151,22 @@ export default function RegisterPage() {
           </Link>
 
           <div className="flex items-center gap-1.5">
+            <select
+              aria-label={t('common.language')}
+              value={locale}
+              onChange={(event) => {
+                const language = LANGUAGES.find((item) => item.code === event.target.value);
+                if (language) setLocale(language.code);
+              }}
+              className="h-9 rounded-lg border border-neutral-200 bg-white px-2 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              {LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
+            </select>
             <button
               type="button"
               onClick={() => toggleTheme()}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"
-              aria-label={isDark ? 'Ochiq mavzuga o‘tish' : 'Tungi mavzuga o‘tish'}
+              aria-label={isDark ? t('common.lightMode') : t('common.darkMode')}
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -160,7 +175,7 @@ export default function RegisterPage() {
               state={{ fromBooking }}
               className="rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-900 underline-offset-4 hover:bg-neutral-100 hover:underline dark:text-white dark:hover:bg-neutral-900 sm:text-sm"
             >
-              Tizimga kirish
+              {t('nav.login')}
             </Link>
           </div>
         </div>
@@ -172,16 +187,16 @@ export default function RegisterPage() {
           {/* Card */}
           <div className="relative rounded-2xl border border-neutral-200/90 bg-white/95 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur-sm before:pointer-events-none before:absolute before:left-8 before:right-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-neutral-400 before:to-transparent dark:border-neutral-800 dark:bg-[#12161a]/95 dark:shadow-[0_24px_80px_rgba(0,0,0,0.35)] sm:p-6">
             <div className="mb-5">
-              <div className="mb-5 flex items-center gap-2" aria-label="Ro‘yxatdan o‘tish bosqichlari">
+              <div className="mb-5 flex items-center gap-2" aria-label={t('register.stepLabel')}>
                 <div className="flex h-7 min-w-7 items-center justify-center rounded-full bg-neutral-900 px-2 text-[11px] font-bold text-white dark:bg-white dark:text-neutral-900">
                   1
                 </div>
-                <span className="text-xs font-semibold text-neutral-900 dark:text-white">Hisob yaratish</span>
+                <span className="text-xs font-semibold text-neutral-900 dark:text-white">{t('register.createAccount')}</span>
                 <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
                 <div className="flex h-7 min-w-7 items-center justify-center rounded-full border border-neutral-200 bg-neutral-50 px-2 text-[11px] font-bold text-neutral-400 dark:border-neutral-700 dark:bg-neutral-900">
                   2
                 </div>
-                <span className="text-xs font-medium text-neutral-400">Bronni yakunlash</span>
+                <span className="text-xs font-medium text-neutral-400">{t('register.finishBooking')}</span>
               </div>
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-[0_8px_18px_rgba(23,23,23,0.16)] dark:bg-white dark:text-neutral-900">
@@ -189,10 +204,10 @@ export default function RegisterPage() {
                 </div>
                 <div>
                   <h1 className="font-serif text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-                    Ro‘yxatdan o‘tish
+                    {t('register.title')}
                   </h1>
                   <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                    Origin Hotel hisobingizni yarating
+                    {t('register.subtitle')}
                   </p>
                 </div>
               </div>
@@ -203,8 +218,8 @@ export default function RegisterPage() {
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="font-semibold text-neutral-900 dark:text-white">Tanlangan bron saqlab qolindi</p>
-                    <p className="mt-0.5">Ro‘yxatdan o‘tgach, xona va sana ma’lumotlari bilan davom etasiz.</p>
+                    <p className="font-semibold text-neutral-900 dark:text-white">{t('register.bookingSaved')}</p>
+                    <p className="mt-0.5">{t('register.bookingContinue')}</p>
                   </div>
                 </div>
               )}
@@ -218,7 +233,7 @@ export default function RegisterPage() {
                     htmlFor="reg-first-name"
                     className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                   >
-                    Ism *
+                    {t('register.firstName')} *
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -240,7 +255,7 @@ export default function RegisterPage() {
                     htmlFor="reg-last-name"
                     className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                   >
-                    Familiya *
+                    {t('register.lastName')} *
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -264,7 +279,7 @@ export default function RegisterPage() {
                   htmlFor="reg-phone"
                   className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                 >
-                  Telefon raqami *
+                  {t('register.phone')} *
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -287,7 +302,7 @@ export default function RegisterPage() {
                   htmlFor="reg-password"
                   className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                 >
-                  Parol *
+                  {t('register.password')} *
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -297,7 +312,7 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Kamida 6 ta belgi"
+                    placeholder={t('register.passwordHint')}
                     className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
                   />
@@ -305,7 +320,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
-                    aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -318,7 +333,7 @@ export default function RegisterPage() {
                   htmlFor="reg-confirm-password"
                   className="mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                 >
-                  Parolni tasdiqlash *
+                  {t('register.confirmPassword')} *
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -328,7 +343,7 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Parolni qayta kiriting"
+                    placeholder={t('register.passwordAgain')}
                     className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-3 focus:ring-neutral-900/10 dark:border-neutral-700 dark:bg-[#11161a] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:focus:ring-white/10"
                     required
                   />
@@ -336,7 +351,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
-                    aria-label={showConfirmPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                    aria-label={showConfirmPassword ? t('login.hidePassword') : t('login.showPassword')}
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -360,34 +375,34 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
               >
-                {loading ? 'Ro‘yxatdan o‘tkazilmoqda...' : 'Ro‘yxatdan o‘tish'}
+                {loading ? t('register.loading') : t('register.title')}
                 {!loading && <ArrowRight className="h-4 w-4" />}
               </button>
             </form>
 
             {/* Login Link */}
             <div className="mt-6 border-t border-neutral-200 pt-4 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-              Hisobingiz bormi?{' '}
+              {t('register.hasAccount')}{' '}
               <Link
                 to="/login"
                 state={{ fromBooking }}
                 className="font-medium text-neutral-900 underline-offset-4 hover:underline dark:text-white"
               >
-                Tizimga kirish
+                {t('nav.login')}
               </Link>
             </div>
           </div>
 
           <div className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-neutral-400 dark:text-neutral-500">
             <ShieldCheck className="h-4 w-4" />
-            <span>Origin Hotel shaxsiy ma’lumotlar xavfsizligini kafolatlaydi</span>
+            <span>{t('register.privacy')}</span>
           </div>
         </div>
       </main>
 
       {/* Footer */}
       <footer className="relative z-10 py-3 text-center text-[11px] text-neutral-400 dark:text-neutral-600">
-        © 2026 Origin Hotel. Barcha huquqlar himoyalangan.
+        {t('landing.public.rights')}
       </footer>
     </div>
   );

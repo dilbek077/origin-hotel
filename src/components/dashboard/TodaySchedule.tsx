@@ -43,7 +43,7 @@ export function TodaySchedule({ bookings, guests, dashboardPath }: TodaySchedule
               {t('dashboard.checkIn')} ({todayArrivals.length})
             </span>
             <Badge variant="outline" className="border-border bg-muted/50 text-[10px] font-medium text-muted-foreground">
-              Check-in
+              {t("bookings.checkInAction")}
             </Badge>
           </div>
           {todayArrivals.length === 0 ? (
@@ -60,7 +60,7 @@ export function TodaySchedule({ bookings, guests, dashboardPath }: TodaySchedule
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">{b.guest}</p>
                       <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span>Xona: {b.room}</span>
+                        <span>{t("dashboard.room")}: {b.room}</span>
                         {guestPhone && (
                           <span className="flex items-center gap-0.5">
                             <Phone className="h-2.5 w-2.5" />
@@ -85,7 +85,7 @@ export function TodaySchedule({ bookings, guests, dashboardPath }: TodaySchedule
               {t('dashboard.checkOut')} ({todayDepartures.length})
             </span>
             <Badge variant="outline" className="border-border bg-muted/50 text-[10px] font-medium text-muted-foreground">
-              Check-out
+              {t("bookings.checkOutAction")}
             </Badge>
           </div>
           {todayDepartures.length === 0 ? (
@@ -100,7 +100,7 @@ export function TodaySchedule({ bookings, guests, dashboardPath }: TodaySchedule
                   <div className="min-w-0">
                     <p className="font-medium truncate text-foreground">{b.guest}</p>
                     <div className="flex items-center gap-2 text-muted-foreground text-[11px] mt-0.5">
-                      <span>Xona: {b.room}</span>
+                      <span>{t("dashboard.room")}: {b.room}</span>
                       <span>{b.nights} {t('bookings.nights')}</span>
                     </div>
                   </div>
@@ -137,7 +137,7 @@ export function TodaySchedule({ bookings, guests, dashboardPath }: TodaySchedule
                   </div>
                   <p className="font-medium text-foreground">{b.guest}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                    <span>Xona: <span className="font-medium">{b.room}</span></span>
+                    <span>{t("dashboard.room")}: <span className="font-medium">{b.room}</span></span>
                     <span>{b.nights} {t('bookings.nights')}</span>
                     {guestPhone && <span className="flex items-center gap-0.5"><Phone className="h-2.5 w-2.5" />{guestPhone}</span>}
                   </div>
