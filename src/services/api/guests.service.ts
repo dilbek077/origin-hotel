@@ -4,7 +4,6 @@ import type {
   GuestCreateRequest,
   GuestsQueryParams,
   PatchedGuestRequest,
-  PaginatedResponse,
 } from "@/types/api";
 
 export class GuestsService extends BaseApiService {
@@ -14,9 +13,7 @@ export class GuestsService extends BaseApiService {
 
   // GET /Backend1/guests/
   list(params?: GuestsQueryParams): Promise<ApiGuest[]> {
-    return this.get<PaginatedResponse<ApiGuest>>(this.path("/"), { params }).then(
-      (res) => res.results
-    );
+    return this.get<ApiGuest[]>(this.path("/"), { params });
   }
 
   // POST /Backend1/guests/
