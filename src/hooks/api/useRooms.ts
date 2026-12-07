@@ -1,18 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { roomsService } from "@/services/api";
 import { extractApiErrorMessage } from "@/lib/axios";
 import type {
+  ApiRoom,
   PatchedRoomRequest,
   RoomCreateRequest,
   RoomsQueryParams,
 } from "@/types/api";
 import { queryKeys } from "./queryKeys";
 
-export function useRooms(params?: RoomsQueryParams) {
+export function useRooms(params?: RoomsQueryParams, options?: Omit<UseQueryOptions<ApiRoom[], Error>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.rooms.list(params),
     queryFn: () => roomsService.list(params),
+    ...options,
   });
 }
 
