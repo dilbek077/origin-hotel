@@ -27,9 +27,13 @@ async function authenticateAndLoadProfile(
 ) {
   const tokens = await authService.login({ username, password });
   const authHeader = encodeBasicAuth(username, password);
-  const user = await authService.getProfile({
-    headers: { Authorization: authHeader },
-  });
+  let user: any = null;
+  try {
+    user = await authService.getProfile({ headers: { Authorization: authHeader } });
+  } catch {
+    // Profile fetch ixtiyoriy; tokenlar bilan sessiyani ochamiz, keyin profilni alohida yuklaymiz
+    user = { username, role: "GUEST", role_display: "Mehmon" };
+  }
 
   let backend3Token: string | null = null;
   if (user.role !== "GUEST") {
@@ -77,8 +81,8 @@ export function useLogin() {
     onSuccess: ({ user }) => {
       qc.setQueryData(queryKeys.auth.profile, user);
     },
-    onError: (error) => {
-      toast.error(extractApiErrorMessage(error, "Login yoki parol noto'g'ri."));
+    onError: () => {
+      // Inline error is handled in LoginPage; avoid duplicate toast
     },
   });
 }
