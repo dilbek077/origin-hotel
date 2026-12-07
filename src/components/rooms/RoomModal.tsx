@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useTheme } from "@/theme";
+import { Image as ImageIcon, ImageMinus, Upload } from "lucide-react";
 
 const ROOM_TYPES: RoomTypeEnum[] = ["single", "double", "lux", "family"];
 const ROOM_STATUSES: RoomStatusEnum[] = ["available", "booked", "cleaning", "maintenance"];
@@ -27,6 +28,7 @@ const createRoomSchema = (t: (key: string) => string) =>
     price: z.number().min(1, t("rooms.validation.price")),
     capacity: z.number().int().min(1, t("rooms.validation.capacity")).max(20),
     status: z.enum(["available", "booked", "cleaning", "maintenance"]),
+    image_url: z.string().optional().or(z.literal("")),
   });
 
 type RoomFormData = z.infer<ReturnType<typeof createRoomSchema>>;
@@ -47,6 +49,7 @@ export default function RoomModal({
   const { t } = useTranslation();
   const { isDark } = useTheme();
   const roomSchema = useMemo(() => createRoomSchema(t), [t]);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const {
     register,
@@ -61,6 +64,7 @@ export default function RoomModal({
       price: 350000,
       capacity: 2,
       status: "available",
+      image_url: "",
     },
   });
 
@@ -72,7 +76,9 @@ export default function RoomModal({
         price: toNumeric(initialData.price),
         capacity: initialData.capacity,
         status: initialData.status,
+        image_url: initialData.image_url || "",
       });
+      setImagePreview(initialData.image_url || null);
     } else {
       reset({
         room_number: "",
@@ -80,9 +86,31 @@ export default function RoomModal({
         price: 350000,
         capacity: 2,
         status: "available",
+        image_url: "",
       });
+      setImagePreview(null);
     }
   }, [initialData, isOpen, reset]);
+
+  const handleImageChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setImagePreview(dataUrl);
+      reset({ ...reset().getValues(), image_url: dataUrl } as any);
+    };
+    reader.readAsDataURL(file);
+  }, [reset]);
+
+  const clearImage = useCallback(() => {
+    setImagePreview(null);
+    register("image_url");
+  }, [register]);
 
   const onSubmit = async (data: RoomFormData) => {
     await onSave(
@@ -92,6 +120,7 @@ export default function RoomModal({
         price: data.price.toFixed(2),
         capacity: data.capacity,
         status: data.status,
+        image_url: data.image_url || undefined,
       },
       initialData?.id,
     );
@@ -186,6 +215,45 @@ export default function RoomModal({
           className={inputClass(!!errors.price)}
         />
         {errors.price && <p className={errorClass}>{errors.price.message}</p>}
+      </div>
+
+      {/* Image Upload */}
+      <div>
+        <label className={labelClass}>{t("rooms.image")}</label>
+        <div className="flex flex-col gap-3">
+          {imagePreview ? (
+            <div className="relative group">
+              <img
+                src={imagePreview}
+                alt="Room preview"
+                className="w-32 h-24 rounded-lg object-cover border border-border"
+              />
+              <button
+                type="button"
+                onClick={clearImage}
+                className="absolute -right-1 -top-1 rounded-full bg-red-500 text-white p-1 hover:bg-red-600 transition"
+                aria-label={t("rooms.removeImage")}
+              >
+                <ImageMinus className="h-3 w-3" />
+              </button>
+            </div>
+          ) : null}
+          <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-3 hover:bg-muted/70 transition cursor-pointer group">
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={handleImageChange}
+            />
+            <button type="button" className="flex items-center gap-2 text-sm font-medium text-foreground hover:text-primary transition">
+              <Upload className="h-4 w-4" />
+              {t("rooms.chooseImage")}
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-muted-foreground">{t("rooms.imageHint")}</span>
+          </div>
+        </div>
       </div>
 
       <div className={`flex justify-end gap-3 pt-3 border-t ${isDark ? "border-slate-800" : "border-slate-200"}`}>

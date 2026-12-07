@@ -136,6 +136,7 @@ export interface ApiRoom {
   price: string; // decimal string from DRF
   capacity: number;
   status: RoomStatusEnum;
+  image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -146,6 +147,7 @@ export interface RoomCreateRequest {
   price: string | number;
   capacity: number;
   status?: RoomStatusEnum;
+  image_url?: string | null;
 }
 
 export type PatchedRoomRequest = Partial<RoomCreateRequest>;
