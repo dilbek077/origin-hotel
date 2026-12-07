@@ -4,7 +4,7 @@ import { Car, ChevronDown, ChevronLeft, ChevronRight, Clock, Hotel, LogOut, Menu
 import { useTheme } from "@/theme";
 import { LANGUAGES, useTranslation } from "@/i18n";
 import { BookingStateService } from "@/services/bookingState";
-import { usePublicRooms, useRooms, useCreateGuest, useCreateBooking, useLogout } from "@/hooks/api";
+import { useRooms, useCreateGuest, useCreateBooking, useLogout } from "@/hooks/api";
 import { useAuthStore, getUserDisplayName, normalizeRole } from "@/store/authStore";
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS, toNumeric } from "@/lib/mappers";
 import { extractApiErrorMessage } from "@/lib/axios";
@@ -225,9 +225,7 @@ export default function LandingPage() {
   const { error: toastError } = useToast();
   const createGuestMutation = useCreateGuest();
   const createBookingMutation = useCreateBooking();
-  const { data: publicRooms = [] } = usePublicRooms();
-  const { data: authRooms = [] } = useRooms(undefined);
-  const rooms = isAuthenticated ? authRooms : publicRooms;
+  const { data: rooms = [] } = useRooms(undefined);
 
   const currentUser = isAuthenticated && authUser
     ? {
