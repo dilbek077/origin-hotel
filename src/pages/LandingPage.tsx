@@ -226,9 +226,7 @@ export default function LandingPage() {
   const createGuestMutation = useCreateGuest();
   const createBookingMutation = useCreateBooking();
   const { data: publicRooms = [] } = usePublicRooms();
-  const { data: authRooms = [] } = useRooms(undefined, {
-    enabled: isAuthenticated,
-  });
+  const { data: authRooms = [] } = useRooms(undefined);
   const rooms = isAuthenticated ? authRooms : publicRooms;
 
   const currentUser = isAuthenticated && authUser
