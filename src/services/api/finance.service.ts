@@ -7,6 +7,7 @@ import type {
   FinanceTransactionCreateRequest,
   PatchedFinanceCategoryRequest,
   PatchedFinanceTransactionRequest,
+  PaginatedResponse,
 } from "@/types/api";
 
 export class FinanceService extends BaseApiService {
@@ -16,7 +17,9 @@ export class FinanceService extends BaseApiService {
 
   // ─── Categories (6 endpoints) ────────────────────────────────────────────────
   listCategories(): Promise<ApiFinanceCategory[]> {
-    return this.get<ApiFinanceCategory[]>(this.path("/categories/"));
+    return this.get<PaginatedResponse<ApiFinanceCategory>>(this.path("/categories/")).then(
+      (res) => res.results
+    );
   }
 
   createCategory(payload: FinanceCategoryCreateRequest): Promise<ApiFinanceCategory> {
@@ -58,7 +61,9 @@ export class FinanceService extends BaseApiService {
 
   // ─── Transactions (6 endpoints) ──────────────────────────────────────────────
   listTransactions(): Promise<ApiFinanceTransaction[]> {
-    return this.get<ApiFinanceTransaction[]>(this.path("/transactions/"));
+    return this.get<PaginatedResponse<ApiFinanceTransaction>>(this.path("/transactions/")).then(
+      (res) => res.results
+    );
   }
 
   createTransaction(payload: FinanceTransactionCreateRequest): Promise<ApiFinanceTransaction> {

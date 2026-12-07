@@ -6,6 +6,7 @@ export interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   authHeader: string | null;
+  backend3Token: string | null;
   user: ApiUser | null;
   isAuthenticated: boolean;
   isHydrated: boolean;
@@ -15,6 +16,7 @@ export interface AuthState {
     access: string;
     refresh: string;
     authHeader?: string | null;
+    backend3Token?: string | null;
     user: ApiUser;
   }) => void;
   setHydrated: (hydrated: boolean) => void;
@@ -55,6 +57,7 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       refreshToken: null,
       authHeader: null,
+      backend3Token: null,
       user: null,
       isAuthenticated: false,
       isHydrated: false,
@@ -72,11 +75,12 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: Boolean(state.accessToken || state.authHeader),
         })),
 
-      setSession: ({ access, refresh, authHeader, user }) =>
+      setSession: ({ access, refresh, authHeader, backend3Token, user }) =>
         set({
           accessToken: access,
           refreshToken: refresh,
           authHeader: authHeader ?? null,
+          backend3Token: backend3Token ?? null,
           user,
           isAuthenticated: true,
           isHydrated: true,
@@ -93,6 +97,7 @@ export const useAuthStore = create<AuthState>()(
           accessToken: null,
           refreshToken: null,
           authHeader: null,
+          backend3Token: null,
           user: null,
           isAuthenticated: false,
           isHydrated: true,
@@ -105,6 +110,7 @@ export const useAuthStore = create<AuthState>()(
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
         authHeader: state.authHeader,
+        backend3Token: state.backend3Token,
         user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),

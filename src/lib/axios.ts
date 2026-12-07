@@ -88,9 +88,14 @@ class ApiClient {
   private setupInterceptors() {
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        const { accessToken, authHeader } = useAuthStore.getState();
+        const { accessToken, authHeader, backend3Token } = useAuthStore.getState();
+        const isBackend3 = config.url?.includes("/Backend3/");
         if (!config.headers.Authorization) {
-          if (authHeader) {
+          if (isBackend3) {
+            if (backend3Token) {
+              config.headers.Authorization = `Token ${backend3Token}`;
+            }
+          } else if (authHeader) {
             config.headers.Authorization = authHeader;
           } else if (accessToken) {
             config.headers.Authorization = `Bearer ${accessToken}`;
@@ -112,8 +117,15 @@ class ApiClient {
           originalRequest?.url?.includes("/auth/register/") ||
           originalRequest?.url?.includes("/auth/token/refresh/") ||
           originalRequest?.url?.includes("/Backend3/login/");
+        const isBackend3Endpoint = originalRequest?.url?.includes("/Backend3/");
 
-        if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+        if (
+          status === 401 &&
+          originalRequest &&
+          !originalRequest._retry &&
+          !isAuthEndpoint &&
+          !isBackend3Endpoint
+        ) {
           const { refreshToken, authHeader, setTokens, logout } = useAuthStore.getState();
 
           if (authHeader || !refreshToken) {

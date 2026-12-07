@@ -1,5 +1,12 @@
 // OpenAPI Schema Types matching http://89.116.30.180:8000/api/schema/
 
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 export type RoleEnum = "ADMIN" | "MANAGER" | "RECEPTIONIST" | "GUEST";
 export type AppRole = RoleEnum | "STAFF";
 

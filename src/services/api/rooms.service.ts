@@ -4,6 +4,7 @@ import type {
   PatchedRoomRequest,
   RoomCreateRequest,
   RoomsQueryParams,
+  PaginatedResponse,
 } from "@/types/api";
 
 export class RoomsService extends BaseApiService {
@@ -13,7 +14,9 @@ export class RoomsService extends BaseApiService {
 
   // GET /Backend1/rooms/
   list(params?: RoomsQueryParams): Promise<ApiRoom[]> {
-    return this.get<ApiRoom[]>(this.path("/"), { params });
+    return this.get<PaginatedResponse<ApiRoom>>(this.path("/"), { params }).then(
+      (res) => res.results
+    );
   }
 
   // POST /Backend1/rooms/
@@ -43,7 +46,7 @@ export class RoomsService extends BaseApiService {
 
   // Root /rooms/ endpoints (6 endpoints)
   listPublic(): Promise<ApiRoom[]> {
-    return this.get<ApiRoom[]>("/rooms/");
+    return this.get<PaginatedResponse<ApiRoom>>("/rooms/").then((res) => res.results);
   }
 
   createPublic(payload: RoomCreateRequest): Promise<ApiRoom> {

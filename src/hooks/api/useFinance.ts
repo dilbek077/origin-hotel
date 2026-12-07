@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { financeService } from "@/services/api";
 import { extractApiErrorMessage } from "@/lib/axios";
+import { useAuthStore } from "@/store/authStore";
 import type {
   FinanceCategoryCreateRequest,
   FinanceTransactionCreateRequest,
@@ -10,10 +11,12 @@ import type {
 } from "@/types/api";
 import { queryKeys } from "./queryKeys";
 
-export function useFinanceCategories() {
+export function useFinanceCategories(enabled = true) {
+  const backend3Token = useAuthStore((s) => s.backend3Token);
   return useQuery({
     queryKey: queryKeys.finance.categories,
     queryFn: () => financeService.listCategories(),
+    enabled: enabled && Boolean(backend3Token),
   });
 }
 
@@ -61,17 +64,21 @@ export function useDeleteFinanceCategory() {
   });
 }
 
-export function useFinanceSummary() {
+export function useFinanceSummary(enabled = true) {
+  const backend3Token = useAuthStore((s) => s.backend3Token);
   return useQuery({
     queryKey: queryKeys.finance.summary,
     queryFn: () => financeService.getSummary(),
+    enabled: enabled && Boolean(backend3Token),
   });
 }
 
-export function useFinanceTransactions() {
+export function useFinanceTransactions(enabled = true) {
+  const backend3Token = useAuthStore((s) => s.backend3Token);
   return useQuery({
     queryKey: queryKeys.finance.transactions,
     queryFn: () => financeService.listTransactions(),
+    enabled: enabled && Boolean(backend3Token),
   });
 }
 

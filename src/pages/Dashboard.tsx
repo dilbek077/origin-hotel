@@ -86,7 +86,7 @@ export default function Dashboard() {
   const { data: rooms = [] } = useRooms();
   const { data: bookings = [] } = useBookings();
   const { data: guests = [] } = useGuests();
-  const { data: transactions = [] } = useFinanceTransactions();
+  const { data: transactions = [] } = useFinanceTransactions(hasFinanceAccess);
   const createBooking = useCreateBooking();
   const updateBooking = useUpdateBooking();
   const createGuest = useCreateGuest();

@@ -10,6 +10,16 @@ import type {
 } from "@/types/api";
 import { queryKeys } from "./queryKeys";
 
+function extractBackend3Token(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const record = data as Record<string, unknown>;
+  for (const key of ["token", "key", "auth_token"]) {
+    const val = record[key];
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return null;
+}
+
 async function authenticateAndLoadProfile(
   username: string,
   password: string,
@@ -20,10 +30,22 @@ async function authenticateAndLoadProfile(
   const user = await authService.getProfile({
     headers: { Authorization: authHeader },
   });
+
+  let backend3Token: string | null = null;
+  if (user.role !== "GUEST") {
+    try {
+      const b3Response = await authService.backend3Login({ username, password });
+      backend3Token = extractBackend3Token(b3Response);
+    } catch {
+      // Backend3 token ixtiyoriy; xato bersa asosiy sessiyani bloklamaydi
+    }
+  }
+
   setSession({
     access: tokens.access,
     refresh: tokens.refresh,
     authHeader,
+    backend3Token,
     user,
   });
   return { tokens, user };
@@ -85,6 +107,7 @@ export function useRegister() {
 export function useLogout() {
   const qc = useQueryClient();
   const refreshToken = useAuthStore((s) => s.refreshToken);
+  const backend3Token = useAuthStore((s) => s.backend3Token);
   const logout = useAuthStore((s) => s.logout);
 
   return useMutation({
@@ -93,6 +116,13 @@ export function useLogout() {
         await authService.logout(refreshToken);
       } catch {
         // Server logout xato bersa ham lokal sessiyani tozalash
+      }
+      if (backend3Token) {
+        try {
+          await authService.backend3Logout();
+        } catch {
+          // Backend3 logout xatosi asosiy chiqishni to'xtatmaydi
+        }
       }
     },
     onSettled: () => {

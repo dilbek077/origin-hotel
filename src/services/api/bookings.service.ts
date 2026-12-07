@@ -3,6 +3,7 @@ import type {
   ApiBooking,
   BookingCreateRequest,
   PatchedBookingRequest,
+  PaginatedResponse,
 } from "@/types/api";
 
 export class BookingsService extends BaseApiService {
@@ -12,7 +13,9 @@ export class BookingsService extends BaseApiService {
 
   // GET /bookings/
   list(): Promise<ApiBooking[]> {
-    return this.get<ApiBooking[]>(this.path("/"));
+    return this.get<PaginatedResponse<ApiBooking>>(this.path("/")).then(
+      (res) => res.results
+    );
   }
 
   // POST /bookings/
