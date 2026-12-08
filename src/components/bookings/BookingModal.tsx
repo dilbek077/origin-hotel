@@ -193,199 +193,257 @@ export default function BookingModal({
     onClose();
   };
 
-  const labelClass = `block text-xs font-semibold mb-1 ${isDark ? "text-slate-300" : "text-gray-700"}`;
   const inputClass = (hasError: boolean) =>
-    `w-full px-3.5 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-colors ${
+    `w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-[#c8a15a]/30 outline-none transition-colors ${
       hasError
         ? isDark
           ? "border-red-500 bg-red-500/5 focus:border-red-500"
           : "border-red-500 bg-red-50 focus:border-red-500"
         : isDark
-          ? "border-slate-700 bg-[#0b1015] text-white focus:border-slate-500"
-          : "border-gray-200 bg-white text-gray-900 focus:border-gray-400"
+          ? "border-slate-700 bg-[#0b1015] text-white focus:border-[#c8a15a]"
+          : "border-gray-200 bg-white text-gray-900 focus:border-[#c8a15a]"
     }`;
-  const errorClass = `mt-1.5 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
+  const labelClass = `block text-xs font-semibold mb-1.5 ${isDark ? "text-slate-300" : "text-slate-700"}`;
+  const errorClass = `mt-1 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
+  const sectionTitle = (text: string) => (
+    <p className={`mb-2.5 text-xs font-semibold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+      {text}
+    </p>
+  );
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialData ? t("bookings.modalTitleEdit") : t("bookings.modalTitleAdd")}
-      maxWidth="max-w-xl"
-      bodyClassName="p-4 sm:p-6"
+      title={initialData ? t("bookings.modalTitleEdit") : "Yangi bron qo'shish"}
+      maxWidth="max-w-2xl"
+      bodyClassName="p-0 sm:p-0"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {errors.check_out_date && (
-          <div className={`rounded-xl border px-3 py-2 text-xs font-medium ${isDark ? "border-red-500/30 bg-red-500/10 text-red-300" : "border-red-300 bg-red-50 text-red-700"}`}>
-            {errors.check_out_date.message}
-          </div>
-        )}
+      <div className="bg-[#0a0a0a] rounded-2xl border border-slate-800 p-6 sm:p-8">
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-white">
+            {initialData ? t("bookings.modalTitleEdit") : "Yangi bron qo'shish"}
+          </h2>
+          {!initialData && (
+            <p className="mt-1 text-sm text-slate-400">
+              Mehmon, xona va sanalarni tanlang.
+            </p>
+          )}
+        </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {errors.check_out_date && (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400">
+              {errors.check_out_date.message}
+            </div>
+          )}
+
+          {/* Guest & Phone */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              {sectionTitle("Mehmon *")}
+              <select
+                {...register("guest", { valueAsNumber: true })}
+                className={inputClass(!!errors.guest)}
+              >
+                {guests.map((g) => (
+                  <option key={g.id} value={g.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                    {g.full_name}
+                  </option>
+                ))}
+              </select>
+              {errors.guest && <p className={errorClass}>{errors.guest.message}</p>}
+            </div>
+            <div>
+              {sectionTitle("Telefon raqami")}
+              <input
+                type="text"
+                value={selectedGuest?.phone || "-"}
+                readOnly
+                tabIndex={-1}
+                className={`${inputClass(false)} cursor-default text-slate-400 bg-transparent border-transparent`}
+              />
+            </div>
+          </div>
+
+          {/* Room */}
           <div>
-            <label className={labelClass}>{t("bookings.selectGuest")} *</label>
-            <select {...register("guest", { valueAsNumber: true })} className={inputClass(!!errors.guest)}>
-              {guests.map((g) => (
-                <option key={g.id} value={g.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
-                  {g.full_name}
+            {sectionTitle("Xona *")}
+            <select {...register("room", { valueAsNumber: true })} className={inputClass(!!errors.room)}>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                  #{r.room_number} · {ROOM_TYPE_LABELS[r.room_type]} · {r.capacity} kishilik · {toNumeric(r.price).toLocaleString(locale)} so'm
                 </option>
               ))}
             </select>
-            {errors.guest && <p className={errorClass}>{errors.guest.message}</p>}
+            {errors.room && <p className={errorClass}>{errors.room.message}</p>}
           </div>
 
-          <div>
-            <label className={labelClass}>{t("bookings.phoneNumber")}</label>
-            <input
-              type="text"
-              value={selectedGuest?.phone || "-"}
-              readOnly
-              tabIndex={-1}
-              className={`${inputClass(false)} ${isDark ? "cursor-default text-slate-300" : "cursor-default text-gray-600"}`}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className={labelClass}>{t("bookings.selectRoom")} *</label>
-          <select {...register("room", { valueAsNumber: true })} className={inputClass(!!errors.room)}>
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
-                #{r.room_number} - {ROOM_TYPE_LABELS[r.room_type]} ({r.capacity}) -{" "}
-                {toNumeric(r.price).toLocaleString(locale)} {t("common.currency")}
-              </option>
-            ))}
-          </select>
-          {errors.room && <p className={errorClass}>{errors.room.message}</p>}
-        </div>
-
-        {roomId > 0 && checkIn && checkOut && (
-          <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
-            <div className="flex items-center justify-between">
-              <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Calendar className="h-4 w-4" />
-                {t("bookings.availabilityCalendar")}
-              </h4>
-              <Badge variant={isRoomAvailable ? "secondary" : "destructive"} className="text-[10px]">
-                {isRoomAvailable ? t("bookings.roomAvailable") : t("bookings.roomNotAvailable")}
-              </Badge>
-            </div>
-
-            {!isRoomAvailable && conflictingBookings.length > 0 && (
-              <div className="flex items-center gap-1.5 text-xs text-destructive/80">
-                <XCircle className="h-3 w-3" />
-                {t("bookings.conflictWith")}{" "}
-                {conflictingBookings
-                  .map((b) => `${b.guest_username} (${b.check_in_date}–${b.check_out_date})`)
-                  .join(", ")}
+          {/* Availability Calendar */}
+          {roomId > 0 && checkIn && checkOut && (
+            <div className="space-y-3 rounded-xl border border-slate-700 bg-[#0b1015]/50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Calendar className="h-4 w-4 text-[#c8a15a]" />
+                  Mavjudlik taqvimi
+                </h4>
+                <Badge variant={isRoomAvailable ? "secondary" : "destructive"} className="text-[10px] px-2 py-1">
+                  {isRoomAvailable ? "Xona mavjud" : "Xona mavjud emas"}
+                </Badge>
               </div>
-            )}
 
-            <div className="flex flex-wrap gap-1.5" role="list" aria-label={t("bookings.calendarDays")}>
-              {calendarDays.map((day, idx) => {
-                const status = getDayStatus(day);
-                const dayStyles = {
-                  checkin: "bg-emerald-500 text-white border-emerald-500",
-                  checkout: "bg-amber-500 text-white border-amber-500",
-                  stay: "bg-sky-500/80 text-white border-sky-500",
-                  free: isDark ? "bg-slate-800 text-slate-300 border-slate-700" : "bg-white text-slate-700 border-slate-200",
-                };
-                return (
-                  <div
-                    key={idx}
-                    className={`flex min-w-[48px] flex-col items-center gap-1 rounded-lg border px-3 py-2 ${dayStyles[status]}`}
-                    role="listitem"
-                  >
-                    <span className="text-[10px] font-medium">
-                      {day.toLocaleDateString(locale, { weekday: "short" })}
-                    </span>
-                    <span className="text-sm font-semibold">{day.getDate()}</span>
-                    <span className="text-[10px] opacity-80">
-                      {status === "checkin" && <CheckCircle className="h-3 w-3" />}
-                      {status === "checkout" && <XCircle className="h-3 w-3" />}
-                      {status === "stay" && <Minus className="h-3 w-3" />}
-                    </span>
-                  </div>
-                );
-              })}
+              {!isRoomAvailable && conflictingBookings.length > 0 && (
+                <div className="flex items-center gap-1.5 text-xs text-red-400/80">
+                  <XCircle className="h-3 w-3" />
+                  {t("bookings.conflictWith")} {conflictingBookings.map((b) => `${b.guest_username} (${b.check_in_date}–${b.check_out_date})`).join(", ")}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2" role="list" aria-label="Mavkunlik kunlari">
+                {calendarDays.map((day, idx) => {
+                  const status = getDayStatus(day);
+                  const dayStyles = isDark
+                    ? `rounded-lg border px-3 py-2 text-center min-w-[56px] ${
+                        status === "checkin"
+                          ? "bg-emerald-500/20 border-emerald-500 text-emerald-400"
+                          : status === "checkout"
+                          ? "bg-amber-500/20 border-amber-500 text-amber-400"
+                          : status === "stay"
+                          ? "bg-sky-500/20 border-sky-500 text-sky-400"
+                          : "bg-transparent border-slate-700 text-slate-400"
+                      }`
+                    : `rounded-lg border px-3 py-2 text-center min-w-[56px] ${
+                        status === "checkin"
+                          ? "bg-emerald-100 border-emerald-500 text-emerald-700"
+                          : status === "checkout"
+                          ? "bg-amber-100 border-amber-500 text-amber-700"
+                          : status === "stay"
+                          ? "bg-sky-100 border-sky-500 text-sky-700"
+                          : "bg-white border-slate-200 text-slate-600"
+                      }`;
+                  return (
+                    <div key={idx} className={dayStyles} role="listitem">
+                      <span className="text-[10px] font-semibold leading-none">{day.toLocaleDateString(locale, { weekday: "narrow" })}</span>
+                      <span className="block text-sm font-bold mt-0.5">{day.getDate()}</span>
+                      <span className="text-[9px] opacity-70 mt-0.5">
+                        {status === "checkin" && <CheckCircle className="h-3 w-3 inline" />}
+                        {status === "checkout" && <XCircle className="h-3 w-3 inline" />}
+                        {status === "stay" && <Minus className="h-3 w-3 inline" />}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap gap-2 mt-3 text-xs">
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
+                  <span className="text-slate-300">Tanlangan</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
+                  <span className="text-slate-300">Bo'sh</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
+                  <span className="text-slate-300">Band</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
+                  <span className="text-slate-300">Band kun tanlangan</span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Dates */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              {sectionTitle("Kirish sanasi *")}
+              <input {...register("check_in_date")} type="date" className={inputClass(!!errors.check_in_date)} />
+              {errors.check_in_date && <p className={errorClass}>{errors.check_in_date.message}</p>}
+            </div>
+            <div>
+              {sectionTitle("Chiqish sanasi *")}
+              <input {...register("check_out_date")} type="date" className={inputClass(!!errors.check_out_date)} />
+              {errors.check_out_date && <p className={errorClass}>{errors.check_out_date.message}</p>}
             </div>
           </div>
-        )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelClass}>{t("bookings.checkIn")} *</label>
-            <input {...register("check_in_date")} type="date" className={inputClass(!!errors.check_in_date)} />
-            {errors.check_in_date && <p className={errorClass}>{errors.check_in_date.message}</p>}
+          {/* Guests, Status, Payment */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              {sectionTitle("Mehmonlar soni")}
+              <input
+                {...register("number_of_guests", { valueAsNumber: true })}
+                type="number"
+                min={1}
+                max={20}
+                className={inputClass(!!errors.number_of_guests)}
+              />
+            </div>
+            <div>
+              {sectionTitle("Holat")}
+              <select {...register("status")} className={inputClass(!!errors.status)}>
+                {BOOKING_STATUSES.map((s) => (
+                  <option key={s} value={s} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                    {BOOKING_STATUS_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              {sectionTitle("To'lov holati")}
+              <select {...register("payment_status")} className={inputClass(!!errors.payment_status)}>
+                {PAYMENT_STATUSES.map((p) => (
+                  <option key={p} value={p} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                    {PAYMENT_STATUS_LABELS[p]}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <div>
-            <label className={labelClass}>{t("bookings.checkOut")} *</label>
-            <input {...register("check_out_date")} type="date" className={inputClass(!!errors.check_out_date)} />
-            {errors.check_out_date && <p className={errorClass}>{errors.check_out_date.message}</p>}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label className={labelClass}>{t("common.guests")}</label>
-            <input
-              {...register("number_of_guests", { valueAsNumber: true })}
-              type="number"
-              min={1}
-              max={20}
-              className={inputClass(!!errors.number_of_guests)}
-            />
+          {/* Price summary */}
+          <div className="rounded-xl border border-slate-700 bg-[#0b1015]/40 p-4">
+            <div className="flex justify-between items-end mb-2">
+              <span className="text-sm text-slate-400">
+                {toNumeric(selectedRoom?.price).toLocaleString(locale)} so'm × {calculatedNights} kecha
+              </span>
+              <span className="text-sm font-semibold text-slate-300">
+                {autoPrice.toLocaleString(locale)} so'm
+              </span>
+            </div>
+            <div className="flex justify-between items-center pt-3 border-t border-slate-700">
+              <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Umumiy summa</span>
+              <span className="text-xl font-bold text-[#c8a15a]">{autoPrice.toLocaleString(locale)} so'm</span>
+            </div>
           </div>
 
-          <div>
-            <label className={labelClass}>{t("common.status")}</label>
-            <select {...register("status")} className={inputClass(!!errors.status)}>
-              {BOOKING_STATUSES.map((s) => (
-                <option key={s} value={s} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
-                  {BOOKING_STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
+          {/* Footer buttons */}
+          <div className="mt-6 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className={`px-5 py-2.5 text-sm font-medium rounded-xl transition-colors ${
+                isDark
+                  ? "text-slate-300 border border-slate-600 hover:bg-slate-800"
+                  : "text-slate-700 border border-slate-200 hover:bg-gray-100"
+              }` as string}
+              disabled={isSubmitting}
+            >
+              Bekor qiling
+            </button>
+            <Button
+              type="submit"
+              className="bg-[#c8a15a] text-[#172016] hover:bg-[#d6b36a] px-6 py-2.5 text-sm font-semibold rounded-xl shadow-lg shadow-[#c8a15a]/30"
+              disabled={isSubmitting || !isRoomAvailable}
+            >
+              {isSubmitting ? "Saqlanmoqda..." : "Band qiling"}
+            </Button>
           </div>
-
-          <div>
-            <label className={labelClass}>To'lov holati</label>
-            <select {...register("payment_status")} className={inputClass(!!errors.payment_status)}>
-              {PAYMENT_STATUSES.map((p) => (
-                <option key={p} value={p} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
-                  {PAYMENT_STATUS_LABELS[p]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className={`rounded-xl border px-3.5 py-2.5 text-xs ${isDark ? "border-slate-800 bg-[#0b1015] text-slate-300" : "border-gray-200 bg-gray-50 text-gray-700"}`}>
-          {t("bookings.totalSum")} ({calculatedNights} {t("bookings.nights")}):{" "}
-          <span className="font-bold">
-            {autoPrice.toLocaleString(locale)} {t("common.currency")}
-          </span>
-        </div>
-
-        <div className={`sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 flex items-center justify-end gap-3 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 ${isDark ? "border-slate-800 bg-[#11181d]/95" : "border-gray-100 bg-white/95"}`}>
-          <button
-            type="button"
-            onClick={onClose}
-            className={
-              isDark
-                ? "cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
-                : "cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
-            }
-            disabled={isSubmitting}
-          >
-            {t("common.cancel")}
-          </button>
-          <Button type="submit" disabled={isSubmitting || !isRoomAvailable}>
-            {isSubmitting ? "Saqlanmoqda..." : initialData ? t("common.save") : t("landing.rooms.book")}
-          </Button>
-        </div>
-      </form>
+        </form>
+      </div>
     </Modal>
   );
 }

@@ -39,6 +39,7 @@ export default function LoginPage() {
     return saved === 'true';
   });
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState('');
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [languageMenuClosing, setLanguageMenuClosing] = useState(false);
@@ -90,7 +91,8 @@ export default function LoginPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading || loginMutation.isPending) return;
+    if (submittingRef.current || loading || loginMutation.isPending) return;
+    submittingRef.current = true;
     setError('');
 
     if (!username.trim() || !password.trim()) {
@@ -133,6 +135,7 @@ export default function LoginPage() {
       setError(msg);
     } finally {
       setLoading(false);
+      submittingRef.current = false;
     }
   };
 

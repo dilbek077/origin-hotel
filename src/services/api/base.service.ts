@@ -2,6 +2,7 @@ import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import { http } from "@/lib/axios";
 
 const inflightGetRequests = new Map<string, Promise<unknown>>();
+const inflightPostRequests = new Map<string, Promise<unknown>>();
 
 export abstract class BaseApiService {
   protected readonly client: AxiosInstance;
@@ -41,8 +42,21 @@ export abstract class BaseApiService {
     body?: B,
     config?: AxiosRequestConfig,
   ): Promise<T> {
-    const response = await this.client.post<T>(url, body, config);
-    return response.data;
+    const key = `${url}:${JSON.stringify(body ?? {})}`;
+    const existing = inflightPostRequests.get(key) as Promise<T> | undefined;
+    if (existing) {
+      return existing;
+    }
+
+    const request = this.client
+      .post<T>(url, body, config)
+      .then((response) => response.data)
+      .finally(() => {
+        inflightPostRequests.delete(key);
+      });
+
+    inflightPostRequests.set(key, request);
+    return request;
   }
 
   protected async put<T, B = unknown>(
