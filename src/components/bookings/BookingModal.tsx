@@ -338,19 +338,19 @@ export default function BookingModal({
               <div className="flex flex-wrap gap-2 mt-3 text-xs">
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
-                  <span className="text-slate-300">Tanlangan</span>
+                  <span className="text-[#c8a15a]">Tanlangan</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
-                  <span className="text-slate-300">Bo'sh</span>
+                  <span className="text-[#c8a15a]">Bo'sh</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
-                  <span className="text-slate-300">Band</span>
+                  <span className="text-[#c8a15a]">Band</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" className="rounded border-slate-600 text-[#c8a15a] focus:ring-[#c8a15a]" />
-                  <span className="text-slate-300">Band kun tanlangan</span>
+                  <span className="text-[#c8a15a]">Band kun tanlangan</span>
                 </label>
               </div>
             </div>
