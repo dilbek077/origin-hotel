@@ -16,7 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useTheme } from "@/theme";
-import { Image as ImageIcon, ImageMinus, Upload } from "lucide-react";
+import { ImageMinus, Upload } from "lucide-react";
 
 const ROOM_TYPES: RoomTypeEnum[] = ["single", "double", "lux", "family"];
 const ROOM_STATUSES: RoomStatusEnum[] = ["available", "booked", "cleaning", "maintenance"];
@@ -55,6 +55,7 @@ export default function RoomModal({
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RoomFormData>({
     resolver: zodResolver(roomSchema),
@@ -102,10 +103,10 @@ export default function RoomModal({
     reader.onload = () => {
       const dataUrl = reader.result as string;
       setImagePreview(dataUrl);
-      reset({ ...reset().getValues(), image_url: dataUrl } as any);
+      setValue("image_url", dataUrl);
     };
     reader.readAsDataURL(file);
-  }, [reset]);
+  }, [reset, setValue]);
 
   const clearImage = useCallback(() => {
     setImagePreview(null);

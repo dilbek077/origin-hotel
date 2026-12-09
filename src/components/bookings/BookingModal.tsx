@@ -203,13 +203,24 @@ export default function BookingModal({
           ? "border-slate-700 bg-[#0b1015] text-white focus:border-[#c8a15a]"
           : "border-gray-200 bg-white text-gray-900 focus:border-[#c8a15a]"
     }`;
-  const labelClass = `block text-xs font-semibold mb-1.5 ${isDark ? "text-slate-300" : "text-slate-700"}`;
   const errorClass = `mt-1 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
   const sectionTitle = (text: string) => (
     <p className={`mb-2.5 text-xs font-semibold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-500"}`}>
       {text}
     </p>
   );
+
+  const bgColor = isDark ? "bg-[#0a0a0a] text-white border-slate-800" : "bg-white text-slate-900 border-slate-200";
+  const cardColor = isDark ? "bg-[#0f0f0f]/50 border-slate-700" : "bg-muted/50 border-border";
+  const cardHeaderText = isDark ? "text-white" : "text-slate-900";
+  const cardSubText = isDark ? "text-slate-400" : "text-slate-500";
+  const summaryBorder = isDark ? "border-slate-700" : "border-border";
+  const summaryText = isDark ? "text-slate-400" : "text-slate-600";
+  const summaryValue = isDark ? "text-slate-300" : "text-slate-900";
+  const cancelBtn = isDark
+    ? "text-slate-300 border border-slate-600 hover:bg-slate-800"
+    : "text-slate-700 border border-slate-200 hover:bg-gray-100";
+  const optionDark = isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900";
 
   return (
     <Modal
@@ -219,13 +230,13 @@ export default function BookingModal({
       maxWidth="max-w-2xl"
       bodyClassName="p-0 sm:p-0"
     >
-      <div className="bg-[#0a0a0a] rounded-2xl border border-slate-800 p-6 sm:p-8">
+      <div className={`${bgColor} rounded-2xl border p-6 sm:p-8`}>
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-white">
+          <h2 className={`text-xl font-bold ${cardHeaderText}`}>
             {initialData ? t("bookings.modalTitleEdit") : "Yangi bron qo'shish"}
           </h2>
           {!initialData && (
-            <p className="mt-1 text-sm text-slate-400">
+            <p className={`mt-1 text-sm ${cardSubText}`}>
               Mehmon, xona va sanalarni tanlang.
             </p>
           )}
@@ -233,7 +244,7 @@ export default function BookingModal({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           {errors.check_out_date && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400">
+            <div className={`rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400`}>
               {errors.check_out_date.message}
             </div>
           )}
@@ -247,7 +258,7 @@ export default function BookingModal({
                 className={inputClass(!!errors.guest)}
               >
                 {guests.map((g) => (
-                  <option key={g.id} value={g.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                  <option key={g.id} value={g.id} className={optionDark}>
                     {g.full_name}
                   </option>
                 ))}
@@ -261,7 +272,7 @@ export default function BookingModal({
                 value={selectedGuest?.phone || "-"}
                 readOnly
                 tabIndex={-1}
-                className={`${inputClass(false)} cursor-default text-slate-400 bg-transparent border-transparent`}
+                className={`${inputClass(false)} cursor-default ${isDark ? "text-slate-400 bg-transparent border-transparent" : "text-slate-600 bg-transparent border-transparent"}`}
               />
             </div>
           </div>
@@ -271,7 +282,7 @@ export default function BookingModal({
             {sectionTitle("Xona *")}
             <select {...register("room", { valueAsNumber: true })} className={inputClass(!!errors.room)}>
               {rooms.map((r) => (
-                <option key={r.id} value={r.id} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                <option key={r.id} value={r.id} className={optionDark}>
                   #{r.room_number} · {ROOM_TYPE_LABELS[r.room_type]} · {r.capacity} kishilik · {toNumeric(r.price).toLocaleString(locale)} so'm
                 </option>
               ))}
@@ -281,9 +292,9 @@ export default function BookingModal({
 
           {/* Availability Calendar */}
           {roomId > 0 && checkIn && checkOut && (
-            <div className="space-y-3 rounded-xl border border-slate-700 bg-[#0b1015]/50 p-4">
+            <div className={`space-y-3 rounded-xl border p-4 ${cardColor}`}>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <h4 className={`flex items-center gap-2 text-sm font-semibold ${cardHeaderText}`}>
                   <Calendar className="h-4 w-4 text-[#c8a15a]" />
                   Mavjudlik taqvimi
                 </h4>
@@ -386,7 +397,7 @@ export default function BookingModal({
               {sectionTitle("Holat")}
               <select {...register("status")} className={inputClass(!!errors.status)}>
                 {BOOKING_STATUSES.map((s) => (
-                  <option key={s} value={s} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                  <option key={s} value={s} className={optionDark}>
                     {BOOKING_STATUS_LABELS[s]}
                   </option>
                 ))}
@@ -396,7 +407,7 @@ export default function BookingModal({
               {sectionTitle("To'lov holati")}
               <select {...register("payment_status")} className={inputClass(!!errors.payment_status)}>
                 {PAYMENT_STATUSES.map((p) => (
-                  <option key={p} value={p} className={isDark ? "bg-[#0b1015] text-white" : "bg-white text-slate-900"}>
+                  <option key={p} value={p} className={optionDark}>
                     {PAYMENT_STATUS_LABELS[p]}
                   </option>
                 ))}
@@ -405,17 +416,17 @@ export default function BookingModal({
           </div>
 
           {/* Price summary */}
-          <div className="rounded-xl border border-slate-700 bg-[#0b1015]/40 p-4">
+          <div className={`rounded-xl border p-4 ${summaryBorder}`}>
             <div className="flex justify-between items-end mb-2">
-              <span className="text-sm text-slate-400">
+              <span className={`text-sm ${summaryText}`}>
                 {toNumeric(selectedRoom?.price).toLocaleString(locale)} so'm × {calculatedNights} kecha
               </span>
-              <span className="text-sm font-semibold text-slate-300">
+              <span className={`text-sm font-semibold ${summaryValue}`}>
                 {autoPrice.toLocaleString(locale)} so'm
               </span>
             </div>
-            <div className="flex justify-between items-center pt-3 border-t border-slate-700">
-              <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Umumiy summa</span>
+            <div className={`flex justify-between items-center pt-3 border-t ${summaryBorder}`}>
+              <span className={`text-xs font-medium ${summaryText} uppercase tracking-wider`}>Umumiy summa</span>
               <span className="text-xl font-bold text-[#c8a15a]">{autoPrice.toLocaleString(locale)} so'm</span>
             </div>
           </div>
@@ -425,11 +436,7 @@ export default function BookingModal({
             <button
               type="button"
               onClick={onClose}
-              className={`px-5 py-2.5 text-sm font-medium rounded-xl transition-colors ${
-                isDark
-                  ? "text-slate-300 border border-slate-600 hover:bg-slate-800"
-                  : "text-slate-700 border border-slate-200 hover:bg-gray-100"
-              }` as string}
+              className={`px-5 py-2.5 text-sm font-medium rounded-xl transition-colors ${cancelBtn}`}
               disabled={isSubmitting}
             >
               Bekor qiling
