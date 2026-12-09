@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar, CheckCircle, XCircle, Minus } from "lucide-react";
 import { useTheme } from "@/theme";
+import { toast } from "sonner";
 
 const BOOKING_STATUSES: BookingStatusEnum[] = [
   "pending",
@@ -178,6 +179,14 @@ export default function BookingModal({
   }, [initialData, isOpen, guests, rooms, reset]);
 
   const onSubmit = async (data: BookingFormData) => {
+    if (!rooms.length) {
+      toast.error("Xonalar ro'yxati bo'sh. Avval xona qo'shing.");
+      return;
+    }
+    if (!guests.length) {
+      toast.error("Mehmonlar ro'yxati bo'sh. Avval mehmon qo'shing.");
+      return;
+    }
     await onSave(
       {
         guest: data.guest,
