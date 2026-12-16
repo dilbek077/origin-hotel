@@ -35,21 +35,14 @@ async function authenticateAndLoadProfile(
     user = { username, role: "GUEST", role_display: "Mehmon" };
   }
 
-  let backend3Token: string | null = null;
-  if (user.role !== "GUEST") {
-    try {
-      const b3Response = await authService.backend3Login({ username, password });
-      backend3Token = extractBackend3Token(b3Response);
-    } catch {
-      // Backend3 token ixtiyoriy; xato bersa asosiy sessiyani bloklamaydi
-    }
-  }
+  // Backend3 token no longer requested during login - use main session token
+  // The backend3Token can be obtained separately if needed for Backend3 API access
 
   setSession({
     access: tokens.access,
     refresh: tokens.refresh,
     authHeader,
-    backend3Token,
+    // backend3Token removed - not requesting second login endpoint
     user,
   });
   return { tokens, user };

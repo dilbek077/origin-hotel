@@ -35,6 +35,7 @@ import {
   useCreateBooking,
   useDeleteBooking,
   useGuests,
+  usePublicRooms,
   useRooms,
   useStays,
   useUpdateBooking,

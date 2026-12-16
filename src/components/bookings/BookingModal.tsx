@@ -251,16 +251,16 @@ export default function BookingModal({
           )}
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {errors.check_out_date && (
-            <div className={`rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400`}>
+            <div className={`rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400 animate-in fade-in duration-200`}>
               {errors.check_out_date.message}
             </div>
           )}
 
           {/* Guest & Phone */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '50ms' }}>
+            <div className="animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationDelay: '100ms' }}>
               {sectionTitle("Mehmon *")}
               <select
                 {...register("guest", { valueAsNumber: true })}
@@ -287,7 +287,7 @@ export default function BookingModal({
           </div>
 
           {/* Room */}
-          <div>
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '150ms' }}>
             {sectionTitle("Xona *")}
             <select {...register("room", { valueAsNumber: true })} className={inputClass(!!errors.room)}>
               {rooms.map((r) => (
@@ -301,7 +301,7 @@ export default function BookingModal({
 
           {/* Availability Calendar */}
           {roomId > 0 && checkIn && checkOut && (
-            <div className={`space-y-3 rounded-xl border p-4 ${cardColor}`}>
+            <div className={`space-y-3 rounded-xl border p-4 ${cardColor} animate-in fade-in slide-in-from-bottom-2 duration-300`} style={{ animationDelay: '200ms' }}>
               <div className="flex items-center justify-between mb-3">
                 <h4 className={`flex items-center gap-2 text-sm font-semibold ${cardHeaderText}`}>
                   <Calendar className="h-4 w-4 text-[#c8a15a]" />
@@ -377,13 +377,13 @@ export default function BookingModal({
           )}
 
           {/* Dates */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '250ms' }}>
+            <div className="animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationDelay: '300ms' }}>
               {sectionTitle("Kirish sanasi *")}
               <input {...register("check_in_date")} type="date" className={inputClass(!!errors.check_in_date)} />
               {errors.check_in_date && <p className={errorClass}>{errors.check_in_date.message}</p>}
             </div>
-            <div>
+            <div className="animate-in fade-in slide-in-from-right-2 duration-300" style={{ animationDelay: '350ms' }}>
               {sectionTitle("Chiqish sanasi *")}
               <input {...register("check_out_date")} type="date" className={inputClass(!!errors.check_out_date)} />
               {errors.check_out_date && <p className={errorClass}>{errors.check_out_date.message}</p>}
@@ -391,8 +391,8 @@ export default function BookingModal({
           </div>
 
           {/* Guests, Status, Payment */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '300ms' }}>
+            <div className="animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationDelay: '350ms' }}>
               {sectionTitle("Mehmonlar soni")}
               <input
                 {...register("number_of_guests", { valueAsNumber: true })}
@@ -402,7 +402,7 @@ export default function BookingModal({
                 className={inputClass(!!errors.number_of_guests)}
               />
             </div>
-            <div>
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '400ms' }}>
               {sectionTitle("Holat")}
               <select {...register("status")} className={inputClass(!!errors.status)}>
                 {BOOKING_STATUSES.map((s) => (
@@ -412,7 +412,7 @@ export default function BookingModal({
                 ))}
               </select>
             </div>
-            <div>
+            <div className="animate-in fade-in slide-in-from-right-2 duration-300" style={{ animationDelay: '450ms' }}>
               {sectionTitle("To'lov holati")}
               <select {...register("payment_status")} className={inputClass(!!errors.payment_status)}>
                 {PAYMENT_STATUSES.map((p) => (
@@ -425,7 +425,7 @@ export default function BookingModal({
           </div>
 
           {/* Price summary */}
-          <div className={`rounded-xl border p-4 ${summaryBorder}`}>
+          <div className={`rounded-xl border p-4 ${summaryBorder} animate-in fade-in slide-in-from-bottom-2 duration-300`} style={{ animationDelay: '400ms' }}>
             <div className="flex justify-between items-end mb-2">
               <span className={`text-sm ${summaryText}`}>
                 {toNumeric(selectedRoom?.price).toLocaleString(locale)} so'm × {calculatedNights} kecha
@@ -441,18 +441,18 @@ export default function BookingModal({
           </div>
 
           {/* Footer buttons */}
-          <div className="mt-6 flex items-center justify-end gap-3">
+          <div className="mt-6 flex items-center justify-end gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300" style={{ animationDelay: '450ms' }}>
             <button
               type="button"
               onClick={onClose}
-              className={`px-5 py-2.5 text-sm font-medium rounded-xl transition-colors ${cancelBtn}`}
+              className={`px-5 py-2.5 text-sm font-medium rounded-xl transition-colors ${cancelBtn} hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150`}
               disabled={isSubmitting}
             >
               Bekor qiling
             </button>
             <Button
               type="submit"
-              className="bg-[#c8a15a] text-[#172016] hover:bg-[#d6b36a] px-6 py-2.5 text-sm font-semibold rounded-xl shadow-lg shadow-[#c8a15a]/30"
+              className="bg-[#c8a15a] text-[#172016] hover:bg-[#d6b36a] px-6 py-2.5 text-sm font-semibold rounded-xl shadow-lg shadow-[#c8a15a]/30 hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150"
               disabled={isSubmitting || !isRoomAvailable}
             >
               {isSubmitting ? "Saqlanmoqda..." : "Band qiling"}

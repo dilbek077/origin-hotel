@@ -84,19 +84,19 @@ export default function Modal({
 
   if (!isRendered) return null;
 
-  return createPortal(
-    <div
-      data-state={isOpen ? "open" : "closed"}
-      className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    return createPortal(
       <div
         data-state={isOpen ? "open" : "closed"}
-        className={`app-modal-content flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_20px_60px_rgba(0,0,0,0.35)]`}
-        onClick={(e) => e.stopPropagation()}
+        className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity duration-200 ease-out data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
       >
+        <div
+          data-state={isOpen ? "open" : "closed"}
+          className={`app-modal-content flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_20px_60px_rgba(0,0,0,0.35)] transition-all duration-200 ease-out data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=open]:scale-100 data-[state=closed]:translate-y-4 data-[state=closed]:opacity-0 data-[state=closed]:scale-95`}
+          onClick={(e) => e.stopPropagation()}
+        >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-6 py-5">
           <h3 className="text-lg font-bold text-foreground">{title}</h3>
