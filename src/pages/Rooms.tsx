@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Search, BedDouble, Eye, Edit, Trash2 } from "lucide-react";
-import type { ApiRoom, RoomCreateRequest, RoomStatusEnum } from "@/types/api";
+import type { ApiRoom, RoomCreateRequest, RoomStatusEnum, RoomTypeEnum } from "@/types/api";
 import {
   ROOM_STATUS_LABELS,
   ROOM_TYPE_LABELS,
@@ -82,12 +82,15 @@ export default function Rooms() {
   };
 
   const filtered = rooms.filter((room) => {
+    const roomNumber = room.room_number ?? room.number ?? "";
+    const roomType = (room.room_type ?? "") as RoomTypeEnum;
+    const roomStatus = room.status ?? (room.is_active ? "available" : "maintenance");
     const matchesSearch =
       !search.trim() ||
-      room.room_number.toLowerCase().includes(search.toLowerCase()) ||
-      room.room_type.toLowerCase().includes(search.toLowerCase()) ||
-      ROOM_TYPE_LABELS[room.room_type]?.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === "all" || room.status === statusFilter;
+      roomNumber.toLowerCase().includes(search.toLowerCase()) ||
+      roomType.toLowerCase().includes(search.toLowerCase()) ||
+      ROOM_TYPE_LABELS[roomType]?.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = statusFilter === "all" || roomStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -261,17 +264,17 @@ export default function Rooms() {
                   <div className={`relative h-36 overflow-hidden ${isDark ? "bg-[#111a20]" : "bg-slate-100"}`}>
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-500">
                       <BedDouble size={32} strokeWidth={1.5} />
-                      <span className="text-xs font-medium">#{room.room_number} · {ROOM_TYPE_LABELS[room.room_type]}</span>
+                      <span className="text-xs font-medium">#{(room.room_number ?? room.number ?? "")} · {ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum]}</span>
                     </div>
-                    <div className="absolute left-3 top-3">{getStatusBadge(room.status)}</div>
+                    <div className="absolute left-3 top-3">{getStatusBadge((room.status ?? (room.is_active ? "available" : "maintenance")) as RoomStatusEnum)}</div>
                   </div>
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-slate-900"}`}>#{room.room_number}</h2>
-                        <p className={`mt-1 text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>{ROOM_TYPE_LABELS[room.room_type]}</p>
+                        <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-slate-900"}`}>#{(room.room_number ?? room.number ?? "")}</h2>
+                        <p className={`mt-1 text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>{ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum]}</p>
                       </div>
-                      {getTypeBadge(room.room_type)}
+                      {getTypeBadge((room.room_type ?? "") as RoomTypeEnum)}
                     </div>
 
                     <div className={`mt-4 grid grid-cols-2 gap-3 border-t py-4 text-sm ${isDark ? "border-[#1c252d]" : "border-slate-100"}`}>
@@ -288,7 +291,7 @@ export default function Rooms() {
                     <div className="flex items-end justify-between gap-3">
                       <div>
                         <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>{t("common.perNight")}</p>
-                        <p className={`mt-1 font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{formatPrice(room.price)}</p>
+                        <p className={`mt-1 font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{formatPrice(room.price ?? room.price_per_night ?? "0")}</p>
                       </div>
                       <div className={`flex items-center gap-1 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                         <button onClick={() => setViewRoom(room)} className={`rounded-lg p-2 transition ${isDark ? "hover:bg-slate-800 hover:text-sky-300" : "hover:bg-slate-100 hover:text-sky-600"}`} aria-label={t("common.view")} title={t("common.view")}>
@@ -330,7 +333,7 @@ export default function Rooms() {
         <Modal
           isOpen={!!viewRoom}
           onClose={() => setViewRoom(null)}
-          title={`${t("rooms.detailsTitle")} #${viewRoom.room_number}`}
+          title={`${t("rooms.detailsTitle")} #${viewRoom.room_number ?? viewRoom.number ?? ""}`}
         >
           <div className="space-y-4">
             <div className="space-y-2.5 rounded-xl border border-border bg-muted/40 p-4 text-sm">
@@ -340,11 +343,11 @@ export default function Rooms() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("rooms.number")}:</span>
-                <span className="font-bold text-foreground">#{viewRoom.room_number}</span>
+                <span className="font-bold text-foreground">#{(viewRoom.room_number ?? viewRoom.number ?? "")}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("rooms.type")}:</span>
-                <span className="font-semibold text-foreground">{ROOM_TYPE_LABELS[viewRoom.room_type]}</span>
+                <span className="font-semibold text-foreground">{ROOM_TYPE_LABELS[(viewRoom.room_type ?? "") as RoomTypeEnum]}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("rooms.capacity")}:</span>
@@ -352,7 +355,7 @@ export default function Rooms() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("common.status")}:</span>
-                {getStatusBadge(viewRoom.status)}
+                {getStatusBadge(((viewRoom.status ?? (viewRoom.is_active ? "available" : "maintenance"))) as RoomStatusEnum)}
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Yaratilgan:</span>
@@ -364,7 +367,7 @@ export default function Rooms() {
               </div>
               <div className="flex justify-between border-t border-border pt-2">
                 <span className="text-muted-foreground">{t("common.perNight")}:</span>
-                <span className="text-base font-bold text-foreground">{formatPrice(viewRoom.price)}</span>
+                <span className="text-base font-bold text-foreground">{formatPrice(viewRoom.price ?? viewRoom.price_per_night ?? "0")}</span>
               </div>
             </div>
             <div className="flex justify-end pt-2">

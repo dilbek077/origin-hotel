@@ -116,11 +116,11 @@ export default function RoomModal({
   const onSubmit = async (data: RoomFormData) => {
     await onSave(
       {
-        room_number: data.room_number.trim(),
+        number: data.room_number.trim(),
         room_type: data.room_type,
-        price: data.price.toFixed(2),
+        price_per_night: data.price.toFixed(2),
         capacity: data.capacity,
-        status: data.status,
+        is_active: data.status === "available",
         image_url: data.image_url || undefined,
       },
       initialData?.id,

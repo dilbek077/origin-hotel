@@ -131,22 +131,27 @@ export interface GuestsQueryParams {
 
 export interface ApiRoom {
   id: number;
-  room_number: string;
+  number: string; // Swagger: "number" (xona raqami, masalan "11")
   room_type: RoomTypeEnum;
-  price: string; // decimal string from DRF
+  room_type_display: string; // Swagger: "room_type_display" (masalan "Standart (Single)")
+  price_per_night: string; // Swagger: "price_per_night" (decimal string)
   capacity: number;
-  status: RoomStatusEnum;
+  is_active: boolean; // Swagger: "is_active" (boolean)
+  // Frontend compatibility fields (mapped from above)
+  room_number?: string; // alias for number
+  price?: string; // alias for price_per_night
+  status?: RoomStatusEnum; // derived from is_active
   image_url?: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface RoomCreateRequest {
-  room_number: string;
+  number: string; // Swagger expects "number"
   room_type?: RoomTypeEnum;
-  price: string | number;
+  price_per_night: string | number; // Swagger expects "price_per_night"
   capacity: number;
-  status?: RoomStatusEnum;
+  is_active?: boolean; // Swagger expects "is_active"
   image_url?: string | null;
 }
 

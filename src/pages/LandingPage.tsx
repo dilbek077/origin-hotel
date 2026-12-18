@@ -338,16 +338,19 @@ export default function LandingPage() {
       const chips = [capacity, ...meta.chips.map(translateRoomLabel)];
       const descKey = ROOM_DESCRIPTION_KEYS[typeName];
       const translatedType = ROOM_TYPE_LABELS[room.room_type] ?? translateRoomType(typeName);
+      const roomNumber = room.room_number ?? room.number ?? "";
+      const roomPrice = room.price ?? room.price_per_night ?? "0";
+      const roomStatus = room.status ?? (room.is_active ? "available" : "maintenance");
 
       return {
         id: room.id,
-        roomNumber: room.room_number,
+        roomNumber,
         name: translatedType,
         type: typeName,
         desc: descKey
           ? t(descKey)
           : t("landing.public.defaultRoomDesc").replace("{type}", translatedType),
-        price: toNumeric(room.price),
+        price: toNumeric(roomPrice),
         capacity,
         chips,
         amenities: meta.amenities.map(translateRoomLabel),
@@ -355,9 +358,9 @@ export default function LandingPage() {
         colorA: meta.colorA,
         colorB: meta.colorB,
         imageUrl: undefined,
-        isAvailable: room.status === "available",
-        isCleaning: room.status === "cleaning",
-        availabilityLabel: ROOM_STATUS_LABELS[room.status] ?? room.status,
+        isAvailable: roomStatus === "available",
+        isCleaning: roomStatus === "cleaning",
+        availabilityLabel: ROOM_STATUS_LABELS[roomStatus] ?? roomStatus,
       };
     });
   }, [rooms, t, translateRoomType]);
