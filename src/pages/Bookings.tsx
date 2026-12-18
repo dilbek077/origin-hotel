@@ -35,7 +35,6 @@ import {
   useCreateBooking,
   useDeleteBooking,
   useGuests,
-  usePublicRooms,
   useRooms,
   useStays,
   useUpdateBooking,
@@ -73,8 +72,8 @@ export default function Bookings() {
 
   const { data: bookings = [], isLoading } = useBookings();
   const { data: stays = [] } = useStays();
-  const { data: rooms = [] } = useRooms();
-  const { data: guests = [] } = useGuests();
+  const { data: rooms = [], refetch: refetchRooms } = useRooms();
+  const { data: guests = [], refetch: refetchGuests } = useGuests();
 
   const createBooking = useCreateBooking();
   const updateBooking = useUpdateBooking();
@@ -93,7 +92,8 @@ export default function Bookings() {
   const [checkOutBooking, setCheckOutBooking] = useState<ApiBooking | null>(null);
   const [deleteBookingId, setDeleteBookingId] = useState<number | null>(null);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = async () => {
+    await Promise.all([refetchRooms(), refetchGuests()]);
     setEditingBooking(null);
     setModalOpen(true);
   };

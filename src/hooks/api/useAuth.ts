@@ -10,16 +10,6 @@ import type {
 } from "@/types/api";
 import { queryKeys } from "./queryKeys";
 
-function extractBackend3Token(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const record = data as Record<string, unknown>;
-  for (const key of ["token", "key", "auth_token"]) {
-    const val = record[key];
-    if (typeof val === "string" && val.trim()) return val.trim();
-  }
-  return null;
-}
-
 async function authenticateAndLoadProfile(
   username: string,
   password: string,

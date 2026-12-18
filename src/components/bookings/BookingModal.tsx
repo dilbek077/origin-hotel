@@ -97,13 +97,11 @@ export default function BookingModal({
     },
   });
 
-  const guestId = watch("guest");
   const roomId = watch("room");
   const checkIn = watch("check_in_date");
   const checkOut = watch("check_out_date");
 
   const selectedRoom = rooms.find((r) => r.id === roomId);
-  const selectedGuest = guests.find((g) => g.id === guestId);
 
   const calculatedNights = calculateNights(checkIn, checkOut);
   const autoPrice = toNumeric(selectedRoom?.price) * calculatedNights;
@@ -187,19 +185,40 @@ export default function BookingModal({
       toast.error("Mehmonlar ro'yxati bo'sh. Avval mehmon qo'shing.");
       return;
     }
-    await onSave(
-      {
-        guest: data.guest,
-        room: data.room,
-        check_in_date: data.check_in_date,
-        check_out_date: data.check_out_date,
-        number_of_guests: data.number_of_guests,
-        status: data.status,
-        payment_status: data.payment_status,
-      },
-      initialData?.id,
-    );
-    onClose();
+
+    const selectedRoomExists = rooms.some((r) => r.id === data.room);
+    const selectedGuestExists = guests.some((g) => g.id === data.guest);
+
+    if (!selectedRoomExists) {
+      toast.error(`Tanlangan xona (ID: ${data.room}) topilmadi. Ro'yxatni yangilang.`);
+      return;
+    }
+    if (!selectedGuestExists) {
+      toast.error(`Tanlangan mehmon (ID: ${data.guest}) topilmadi. Ro'yxatni yangilang.`);
+      return;
+    }
+
+    const payload = {
+      guest: data.guest,
+      room: data.room,
+      check_in_date: data.check_in_date,
+      check_out_date: data.check_out_date,
+      number_of_guests: data.number_of_guests,
+      status: data.status,
+      payment_status: data.payment_status,
+    };
+
+    console.log("[BookingModal] Submitting payload:", JSON.stringify(payload, null, 2));
+    console.log("[BookingModal] Available rooms:", rooms.map(r => ({ id: r.id, number: r.room_number })));
+    console.log("[BookingModal] Available guests:", guests.map(g => ({ id: g.id, name: g.full_name })));
+
+    try {
+      await onSave(payload, initialData?.id);
+      onClose();
+    } catch (error) {
+      console.error("[BookingModal] Submit error:", error);
+      throw error;
+    }
   };
 
   const inputClass = (hasError: boolean) =>
@@ -214,7 +233,7 @@ export default function BookingModal({
     }`;
   const errorClass = `mt-1 text-[11px] ${isDark ? "text-red-400" : "text-red-600"}`;
   const sectionTitle = (text: string) => (
-    <p className={`mb-2.5 text-xs font-semibold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+    <p className={`mb-2.5 text-xs font-semibold ${isDark ? "text-slate-400" : "text-slate-500"}`}>
       {text}
     </p>
   );
@@ -236,10 +255,9 @@ export default function BookingModal({
       isOpen={isOpen}
       onClose={onClose}
       title={initialData ? t("bookings.modalTitleEdit") : "Yangi bron qo'shish"}
-      maxWidth="max-w-2xl"
       bodyClassName="p-0 sm:p-0"
     >
-      <div className={`${bgColor} rounded-2xl border p-6 sm:p-8`}>
+      <div className={`${bgColor} rounded-2xl border p-6 sm:p-8 max-w-[680px] max-h-[92vh] overflow-hidden`}>
         <div className="mb-6">
           <h2 className={`text-xl font-bold ${cardHeaderText}`}>
             {initialData ? t("bookings.modalTitleEdit") : "Yangi bron qo'shish"}
@@ -276,13 +294,15 @@ export default function BookingModal({
             </div>
             <div>
               {sectionTitle("Telefon raqami")}
-              <input
-                type="text"
-                value={selectedGuest?.phone || "-"}
-                readOnly
-                tabIndex={-1}
-                className={`${inputClass(false)} cursor-default ${isDark ? "text-slate-400 bg-transparent border-transparent" : "text-slate-600 bg-transparent border-transparent"}`}
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value="+998 91 456 78 98"
+                  readOnly
+                  tabIndex={-1}
+                  className="w-full bg-[#111315] border border-white/10 rounded-lg h-10 px-3 text-sm text-white focus:outline-none focus:ring-2 focus-ring-[#c8a15a]"
+                />
+              </div>
             </div>
           </div>
 
@@ -452,7 +472,7 @@ export default function BookingModal({
             </button>
             <Button
               type="submit"
-              className="bg-[#c8a15a] text-[#172016] hover:bg-[#d6b36a] px-6 py-2.5 text-sm font-semibold rounded-xl shadow-lg shadow-[#c8a15a]/30 hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150"
+              className="bg-white text-black hover:bg-gray-200 px-6 py-2.5 text-sm font-medium rounded-xl shadow-lg shadow-[#c8a15a]/30 hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150"
               disabled={isSubmitting || !isRoomAvailable}
             >
               {isSubmitting ? "Saqlanmoqda..." : "Band qiling"}

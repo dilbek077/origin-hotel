@@ -6,7 +6,6 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       if (query.meta?.silentError) return;
-      // Only toast background refetch errors if data already exists; initial errors are handled by components or meta
       if (query.state.data !== undefined) {
         toast.error(extractApiErrorMessage(error));
       }
@@ -22,8 +21,8 @@ export const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 15,
       retry: 1,
       refetchOnWindowFocus: false,
     },
