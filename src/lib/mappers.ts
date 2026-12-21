@@ -8,10 +8,10 @@ import type {
 } from "@/types/api";
 
 export const ROOM_TYPE_LABELS: Record<RoomTypeEnum, string> = {
-  single: "Standart (Single)",
-  double: "Double",
-  lux: "Lux",
-  family: "Family",
+  "1": "Standart",
+  "2": "Ikki kishi",
+  "3": "Lux",
+  "4": "Oddiy family",
 };
 
 export const ROOM_STATUS_LABELS: Record<RoomStatusEnum, string> = {

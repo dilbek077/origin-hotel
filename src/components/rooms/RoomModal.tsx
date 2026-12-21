@@ -18,13 +18,13 @@ import {
 import { useTheme } from "@/theme";
 import { ImageMinus, Upload } from "lucide-react";
 
-const ROOM_TYPES: RoomTypeEnum[] = ["single", "double", "lux", "family"];
+const ROOM_TYPES: RoomTypeEnum[] = ["1", "2", "3", "4"];
 const ROOM_STATUSES: RoomStatusEnum[] = ["available", "booked", "cleaning", "maintenance"];
 
 const createRoomSchema = (t: (key: string) => string) =>
   z.object({
     room_number: z.string().min(1, t("rooms.validation.number")),
-    room_type: z.enum(["single", "double", "lux", "family"]),
+    room_type: z.enum(["1", "2", "3", "4"]),
     price: z.number().min(1, t("rooms.validation.price")),
     capacity: z.number().int().min(1, t("rooms.validation.capacity")).max(20),
     status: z.enum(["available", "booked", "cleaning", "maintenance"]),

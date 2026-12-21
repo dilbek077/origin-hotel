@@ -18,13 +18,6 @@ export function useRooms(params?: RoomsQueryParams, options?: Omit<UseQueryOptio
   });
 }
 
-export function usePublicRooms() {
-  return useQuery({
-    queryKey: queryKeys.rooms.publicList,
-    queryFn: () => roomsService.listPublic(),
-  });
-}
-
 export function useRoom(id: number, enabled = true) {
   return useQuery({
     queryKey: queryKeys.rooms.detail(id),

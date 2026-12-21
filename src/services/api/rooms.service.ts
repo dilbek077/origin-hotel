@@ -27,62 +27,37 @@ function mapRoomFromBackend(room: any): ApiRoom {
 
 export class RoomsService extends BaseApiService {
   constructor() {
-    super("/Backend1/rooms");
+    super("/rooms");
   }
 
-  // GET /Backend1/rooms/
+  // GET /rooms/
   list(params?: RoomsQueryParams): Promise<ApiRoom[]> {
     return this.get<any[]>(this.path("/"), { params }).then((rooms) => rooms.map(mapRoomFromBackend));
   }
 
-  // POST /Backend1/rooms/
+  // POST /rooms/
   create(payload: RoomCreateRequest): Promise<ApiRoom> {
     return this.post<any, RoomCreateRequest>(this.path("/"), payload).then(mapRoomFromBackend);
   }
 
-  // GET /Backend1/rooms/{id}/
+  // GET /rooms/{id}/
   retrieve(id: number): Promise<ApiRoom> {
     return this.get<any>(this.path(`/${id}/`)).then(mapRoomFromBackend);
   }
 
-  // PUT /Backend1/rooms/{id}/
+  // PUT /rooms/{id}/
   update(id: number, payload: RoomCreateRequest): Promise<ApiRoom> {
     return this.put<any, RoomCreateRequest>(this.path(`/${id}/`), payload).then(mapRoomFromBackend);
   }
 
-  // PATCH /Backend1/rooms/{id}/
+  // PATCH /rooms/{id}/
   partialUpdate(id: number, payload: PatchedRoomRequest): Promise<ApiRoom> {
     return this.patch<any, PatchedRoomRequest>(this.path(`/${id}/`), payload).then(mapRoomFromBackend);
   }
 
-  // DELETE /Backend1/rooms/{id}/
+  // DELETE /rooms/{id}/
   remove(id: number): Promise<void> {
     return this.delete<void>(this.path(`/${id}/`));
-  }
-
-  // Root /rooms/ endpoints (6 endpoints)
-  listPublic(): Promise<ApiRoom[]> {
-    return this.get<any[]>("/rooms/").then((rooms) => rooms.map(mapRoomFromBackend));
-  }
-
-  createPublic(payload: RoomCreateRequest): Promise<ApiRoom> {
-    return this.post<any, RoomCreateRequest>("/rooms/", payload).then(mapRoomFromBackend);
-  }
-
-  retrievePublic(id: number): Promise<ApiRoom> {
-    return this.get<any>(`/rooms/${id}/`).then(mapRoomFromBackend);
-  }
-
-  updatePublic(id: number, payload: RoomCreateRequest): Promise<ApiRoom> {
-    return this.put<any, RoomCreateRequest>(`/rooms/${id}/`, payload).then(mapRoomFromBackend);
-  }
-
-  partialUpdatePublic(id: number, payload: PatchedRoomRequest): Promise<ApiRoom> {
-    return this.patch<any, PatchedRoomRequest>(`/rooms/${id}/`, payload).then(mapRoomFromBackend);
-  }
-
-  removePublic(id: number): Promise<void> {
-    return this.delete<void>(`/rooms/${id}/`);
   }
 }
 

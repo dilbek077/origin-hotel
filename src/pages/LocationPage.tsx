@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,6 +16,7 @@ export default function LocationPage() {
   const navigate = useNavigate();
 
   const dark = themeIsDark;
+  const [isMapActive, setIsMapActive] = useState(false);
 
   useEffect(() => {
     document.title = t('location.pageTitle');
@@ -27,6 +28,33 @@ export default function LocationPage() {
 
   const googleMapsUrl =
     'https://www.google.com/maps/place/Origin+Hotel/@38.8442221,65.7958732,19.38z/data=!4m6!3m5!1s0x3f4ea7000943d029:0xb6072f27825eea07!8m2!3d38.8442376!4d65.7958525!16s%2Fg%2F11zwqnh0w1';
+  const toggleMap = () => {
+    setIsMapActive(!isMapActive);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (event.target instanceof Node) {
+        const mapWrapper = document.querySelector('.map-wrapper');
+        if (mapWrapper && !mapWrapper.contains(event.target)) {
+          setIsMapActive(false);
+        }
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMapActive(false);
+      }
+    };
+
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
     <div
@@ -119,21 +147,30 @@ export default function LocationPage() {
           </div>
 
           <div className="relative mt-4 h-[420px] overflow-hidden rounded-[24px] border border-[#c8a15a]/30 shadow-xl ring-1 ring-black/5">
-            <iframe
-              title={t('location.mapAria')}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
-              className="absolute inset-0 h-full w-full border-0"
-              allowFullScreen
-              aria-label={t('location.mapAria')}
-            />
-            <div className="absolute left-4 top-4 z-10 flex items-center gap-2.5 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95">
-              <MapPin size={17} className="text-[#a77b32] dark:text-[#d6b36a]" aria-hidden="true" />
-              <span>
-                <span className="block text-xs font-semibold text-slate-900 dark:text-white">Origin Hotel</span>
-                <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{t('location.cityCenter')}</span>
-              </span>
+            <div className="map-wrapper relative inset-0 h-full w-full">
+              <iframe
+                title={t('location.mapAria')}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
+                className={`absolute inset-0 h-full w-full border-0 ${isMapActive ? '' : 'pointer-events-none'}`}
+                allowFullScreen
+                aria-label={t('location.mapAria')}
+              />
+              <div className="absolute left-4 top-4 z-10 flex items-center gap-2.5 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95">
+                <MapPin size={17} className="text-[#a77b32] dark:text-[#d6b36a]" aria-hidden="true" />
+                <span>
+                  <span className="block text-xs font-semibold text-slate-900 dark:text-white">Origin Hotel</span>
+                  <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{t('location.cityCenter')}</span>
+                </span>
+              </div>
+              <button
+                onClick={toggleMap}
+                className="absolute right-4 top-4 rounded-full bg-white/90 backdrop-blur p-2 text-slate-600 dark:bg-slate-800 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-700 transition-all"
+                aria-label={isMapActive ? t('location.mapCloseAria') : t('location.mapOpenAria')}
+              >
+                {isMapActive ? t('location.mapActiveBtn') : t('location.mapInactiveBtn')}
+              </button>
             </div>
           </div>
 

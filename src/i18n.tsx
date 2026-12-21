@@ -344,6 +344,10 @@ export const translations: Record<string, Record<LanguageCode, string>> = {
   'location.mapAria': tr('OpenStreetMap xaritasida mehmonxona joylashuvi', 'Расположение отеля на OpenStreetMap', 'Hotel location on OpenStreetMap'),
   'location.cityCenter': tr('Qarshi markazi', 'Центр Карши', 'Central Karshi'),
   'location.fullMap': tr('To‘liq xaritada ko‘rish', 'Посмотреть на полной карте', 'View on full map'),
+  'location.mapInactiveBtn': tr('Xaritadan ko\'rish', 'Смотреть на карту', 'View map'),
+  'location.mapActiveBtn': tr('Xaritani qulflash', 'Развернуть карту', 'View map actively'),
+  'location.mapOpenAria': tr('Xaritani ochish', 'Открыть карту', 'Open map'),
+  'location.mapCloseAria': tr('Xaritasdan chiqish', 'Закрыть карту', 'Close map'),
 
   // Dashboard
   'dashboard.today': { uz: 'Bugun:', ru: 'Сегодня:', en: 'Today:', fr: 'Aujourd’hui :', de: 'Heute:' },

@@ -245,6 +245,7 @@ export default function LandingPage() {
 
   const [showAllRooms, setShowAllRooms] = useState(false);
   const [isSmallScreen, setIsSmallScreen] = useState(false);
+  const [isMapActive, setIsMapActive] = useState(false);
   const landingRef = useRef<HTMLDivElement>(null);
   const roomsTrackRef = useRef<HTMLDivElement>(null);
   const [roomScrollState, setRoomScrollState] = useState({ canPrevious: false, canNext: false });
@@ -272,6 +273,34 @@ export default function LandingPage() {
       window.removeEventListener("resize", handleResize);
     };
   }, [mobileNavOpen]);
+
+  const toggleMap = () => {
+    setIsMapActive(!isMapActive);
+  };
+
+  useEffect(() => {
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const handleClickOutside = (event: MouseEvent) => {
+    if (event.target instanceof Node) {
+      const mapWrapper = document.querySelector('.map-wrapper');
+      if (mapWrapper && !mapWrapper.contains(event.target)) {
+        setIsMapActive(false);
+      }
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      setIsMapActive(false);
+    }
+  };
 
   useEffect(() => {
     const root = landingRef.current;
@@ -1167,14 +1196,16 @@ export default function LandingPage() {
                 </div>
               </div>
               <div className="map" data-reveal>
-                <iframe
-                  title={t("landing.public.mapTitle")}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
-                  aria-label={t("landing.public.mapAria")}
-                />
-                <div className="map-label">
+                <div className="map-wrapper relative w-full h-full border-0">
+                  <iframe
+                    title={t("landing.public.mapTitle")}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=65.7915%2C38.8415%2C65.8002%2C38.8470&amp;layer=mapnik&amp;marker=38.8442376%2C65.7958525"
+                    className={`absolute inset-0 h-full w-full border-0 ${isMapActive ? '' : 'pointer-events-none'}`}
+                    aria-label={t("landing.public.mapAria")}
+                  />
+                  <div className="map-label">
                   <i aria-hidden="true" />
                   <span>
                     <b>Origin Hotel</b>
@@ -1190,9 +1221,19 @@ export default function LandingPage() {
                 >
                   {t("landing.public.openMap")}
                 </a>
+                {isMapActive && (
+                  <button
+                    onClick={toggleMap}
+                    className="absolute right-4 top-4 rounded-full bg-white/90 backdrop-blur p-2 text-slate-600 dark:bg-slate-800 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-700 transition-all"
+                    aria-label={t("location.mapCloseAria")}
+                  >
+                    {t("location.mapActiveBtn")}
+                  </button>
+                )}
               </div>
             </div>
           </div>
+        </div>
         </section>
       </main>
 

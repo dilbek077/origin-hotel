@@ -10,7 +10,7 @@ export interface PaginatedResponse<T> {
 export type RoleEnum = "ADMIN" | "MANAGER" | "RECEPTIONIST" | "GUEST";
 export type AppRole = RoleEnum | "STAFF";
 
-export type RoomTypeEnum = "single" | "double" | "lux" | "family";
+export type RoomTypeEnum = "1" | "2" | "3" | "4";
 export type RoomStatusEnum = "available" | "booked" | "cleaning" | "maintenance";
 
 export type BookingStatusEnum =
