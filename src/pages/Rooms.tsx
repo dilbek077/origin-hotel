@@ -41,9 +41,10 @@ export default function Rooms() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | RoomStatusEnum>("all");
 
-  const { data: rooms = [], isLoading } = useRooms(
+  const { data: rawRooms = [], isLoading } = useRooms(
     search.trim() ? { search: search.trim() } : undefined,
   );
+  const rooms = Array.isArray(rawRooms) ? rawRooms : [];
   const createRoom = useCreateRoom();
   const updateRoom = useUpdateRoom();
   const deleteRoom = useDeleteRoom();
@@ -82,14 +83,15 @@ export default function Rooms() {
   };
 
   const filtered = rooms.filter((room) => {
-    const roomNumber = room.room_number ?? room.number ?? "";
-    const roomType = (room.room_type ?? "") as RoomTypeEnum;
+    const roomNumber = String(room.room_number ?? room.number ?? "");
+    const roomType = String(room.room_type ?? "") as RoomTypeEnum;
     const roomStatus = room.status ?? (room.is_active ? "available" : "maintenance");
+    const typeLabel = ROOM_TYPE_LABELS[roomType] ?? room.room_type_display ?? "";
     const matchesSearch =
       !search.trim() ||
       roomNumber.toLowerCase().includes(search.toLowerCase()) ||
       roomType.toLowerCase().includes(search.toLowerCase()) ||
-      ROOM_TYPE_LABELS[roomType]?.toLowerCase().includes(search.toLowerCase());
+      typeLabel.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === "all" || roomStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -124,20 +126,21 @@ export default function Rooms() {
     );
   };
 
-  const getTypeBadge = (type: ApiRoom["room_type"]) => {
-    const text = ROOM_TYPE_LABELS[type] ?? type;
+  const getTypeBadge = (type: ApiRoom["room_type"], display?: string) => {
+    const normalizedType = String(type ?? "") as RoomTypeEnum;
+    const text = ROOM_TYPE_LABELS[normalizedType] ?? display ?? normalizedType;
     let colorClass = isDark
       ? "border border-slate-700 bg-slate-800/80 text-slate-200"
       : "border border-slate-200 bg-slate-100 text-slate-700";
-    if (type === "double") {
+    if (normalizedType === "double") {
       colorClass = isDark
         ? "border border-violet-500/30 bg-violet-500/10 text-violet-200"
         : "border border-violet-200 bg-violet-50 text-violet-700";
-    } else if (type === "lux") {
+    } else if (normalizedType === "lux") {
       colorClass = isDark
         ? "border border-sky-500/30 bg-sky-500/10 text-sky-200"
         : "border border-sky-200 bg-sky-50 text-sky-700";
-    } else if (type === "family") {
+    } else if (normalizedType === "family") {
       colorClass = isDark
         ? "border border-amber-500/30 bg-amber-500/10 text-amber-200"
         : "border border-amber-200 bg-amber-50 text-amber-700";
@@ -264,7 +267,7 @@ export default function Rooms() {
                   <div className={`relative h-36 overflow-hidden ${isDark ? "bg-[#111a20]" : "bg-slate-100"}`}>
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-500">
                       <BedDouble size={32} strokeWidth={1.5} />
-                      <span className="text-xs font-medium">#{(room.room_number ?? room.number ?? "")} · {ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum]}</span>
+                      <span className="text-xs font-medium">#{(room.room_number ?? room.number ?? "")} · {ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum] ?? room.room_type_display ?? room.room_type}</span>
                     </div>
                     <div className="absolute left-3 top-3">{getStatusBadge((room.status ?? (room.is_active ? "available" : "maintenance")) as RoomStatusEnum)}</div>
                   </div>
@@ -272,9 +275,9 @@ export default function Rooms() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-slate-900"}`}>#{(room.room_number ?? room.number ?? "")}</h2>
-                        <p className={`mt-1 text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>{ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum]}</p>
+                        <p className={`mt-1 text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>{ROOM_TYPE_LABELS[(room.room_type ?? "") as RoomTypeEnum] ?? room.room_type_display ?? room.room_type}</p>
                       </div>
-                      {getTypeBadge((room.room_type ?? "") as RoomTypeEnum)}
+                      {getTypeBadge((room.room_type ?? "") as RoomTypeEnum, room.room_type_display)}
                     </div>
 
                     <div className={`mt-4 grid grid-cols-2 gap-3 border-t py-4 text-sm ${isDark ? "border-[#1c252d]" : "border-slate-100"}`}>
@@ -347,7 +350,7 @@ export default function Rooms() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("rooms.type")}:</span>
-                <span className="font-semibold text-foreground">{ROOM_TYPE_LABELS[(viewRoom.room_type ?? "") as RoomTypeEnum]}</span>
+                <span className="font-semibold text-foreground">{ROOM_TYPE_LABELS[(viewRoom.room_type ?? "") as RoomTypeEnum] ?? viewRoom.room_type_display ?? viewRoom.room_type}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("rooms.capacity")}:</span>

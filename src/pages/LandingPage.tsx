@@ -348,7 +348,8 @@ export default function LandingPage() {
       family: "President",
     };
 
-    return rooms.map((room) => {
+    const safeRooms = Array.isArray(rooms) ? rooms : [];
+    return safeRooms.map((room) => {
       const typeName = typeMap[room.room_type] ?? "Standart";
       const meta = ROOM_TYPE_METADATA[typeName] || {
         name: ROOM_TYPE_LABELS[room.room_type] ?? typeName,

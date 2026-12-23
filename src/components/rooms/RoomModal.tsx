@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Modal from "@/components/common/Modal";
@@ -18,13 +18,13 @@ import {
 import { useTheme } from "@/theme";
 import { ImageMinus, Upload } from "lucide-react";
 
-const ROOM_TYPES: RoomTypeEnum[] = ["1", "2", "3", "4"];
+const ROOM_TYPES: RoomTypeEnum[] = ["single", "double", "lux", "family"];
 const ROOM_STATUSES: RoomStatusEnum[] = ["available", "booked", "cleaning", "maintenance"];
 
 const createRoomSchema = (t: (key: string) => string) =>
   z.object({
     room_number: z.string().min(1, t("rooms.validation.number")),
-    room_type: z.enum(["1", "2", "3", "4"]),
+    room_type: z.enum(["single", "double", "lux", "family"]),
     price: z.number().min(1, t("rooms.validation.price")),
     capacity: z.number().int().min(1, t("rooms.validation.capacity")).max(20),
     status: z.enum(["available", "booked", "cleaning", "maintenance"]),
@@ -49,10 +49,11 @@ export default function RoomModal({
   const { t } = useTranslation();
   const { isDark } = useTheme();
   const roomSchema = useMemo(() => createRoomSchema(t), [t]);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -69,6 +70,8 @@ export default function RoomModal({
     },
   });
 
+  const imagePreview = useWatch({ control, name: "image_url" }) || null;
+
   useEffect(() => {
     if (initialData) {
       reset({
@@ -79,7 +82,6 @@ export default function RoomModal({
         status: initialData.status,
         image_url: initialData.image_url || "",
       });
-      setImagePreview(initialData.image_url || null);
     } else {
       reset({
         room_number: "",
@@ -89,7 +91,6 @@ export default function RoomModal({
         status: "available",
         image_url: "",
       });
-      setImagePreview(null);
     }
   }, [initialData, isOpen, reset]);
 
@@ -102,25 +103,26 @@ export default function RoomModal({
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
-      setImagePreview(dataUrl);
       setValue("image_url", dataUrl);
     };
     reader.readAsDataURL(file);
-  }, [reset, setValue]);
+  }, [setValue]);
 
   const clearImage = useCallback(() => {
-    setImagePreview(null);
-    register("image_url");
-  }, [register]);
+    setValue("image_url", "");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }, [setValue]);
 
   const onSubmit = async (data: RoomFormData) => {
     await onSave(
       {
-        number: data.room_number.trim(),
+        room_number: data.room_number.trim(),
         room_type: data.room_type,
-        price_per_night: data.price.toFixed(2),
+        price: data.price.toFixed(2),
         capacity: data.capacity,
-        is_active: data.status === "available",
+        status: data.status,
         image_url: data.image_url || undefined,
       },
       initialData?.id,
@@ -239,8 +241,12 @@ export default function RoomModal({
               </button>
             </div>
           ) : null}
-          <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-3 hover:bg-muted/70 transition cursor-pointer group">
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-3 hover:bg-muted/70 transition cursor-pointer group"
+          >
             <input
+              ref={fileInputRef}
               type="file"
               accept="image/*"
               className="sr-only"

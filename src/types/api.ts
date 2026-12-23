@@ -10,7 +10,7 @@ export interface PaginatedResponse<T> {
 export type RoleEnum = "ADMIN" | "MANAGER" | "RECEPTIONIST" | "GUEST";
 export type AppRole = RoleEnum | "STAFF";
 
-export type RoomTypeEnum = "1" | "2" | "3" | "4";
+export type RoomTypeEnum = "single" | "double" | "lux" | "family";
 export type RoomStatusEnum = "available" | "booked" | "cleaning" | "maintenance";
 
 export type BookingStatusEnum =
@@ -147,11 +147,11 @@ export interface ApiRoom {
 }
 
 export interface RoomCreateRequest {
-  number: string; // Swagger expects "number"
+  room_number: string;
   room_type?: RoomTypeEnum;
-  price_per_night: string | number; // Swagger expects "price_per_night"
+  price: string | number;
   capacity: number;
-  is_active?: boolean; // Swagger expects "is_active"
+  status?: RoomStatusEnum;
   image_url?: string | null;
 }
 
